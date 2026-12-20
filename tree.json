@@ -423,7 +423,9 @@
  },
  "pafhzhkb": {
   "id": "pafhzhkb",
-  "parents": [],
+  "parents": [
+   "pxgl1lxv"
+  ],
   "spouse": "pat2diro",
   "last": "Косаченко",
   "first": "Никита",
@@ -509,6 +511,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pxgl1lxv": {
+  "id": "pxgl1lxv",
+  "parents": [],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Кондрат",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
