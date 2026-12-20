@@ -173,6 +173,21 @@ textarea.inp{min-height:70px;resize:vertical}
   opacity:0;animation:letter 1s 1.8s forwards, fadeaway 1s 8s forwards}
 @keyframes fadeaway{to{opacity:0}}
 
+/* ---------- режимы ---------- */
+body:not(.edit) .edit-only{display:none!important}
+body.edit .view-only{display:none!important}
+.badge{display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;
+  color:#1b1306;background:linear-gradient(135deg,var(--gold),#c98f3c);box-shadow:0 0 0 0 rgba(232,194,122,.6);animation:glow 2.4s ease-out infinite}
+body.edit .badge{display:inline-flex;animation:glow 2.4s ease-out infinite, letter .6s var(--spring) both}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(232,194,122,.55)}70%,100%{box-shadow:0 0 0 12px rgba(232,194,122,0)}}
+@media (max-width:520px){.badge .bt{display:none}.badge{width:30px;height:30px;padding:0;justify-content:center;font-size:14px}}
+.lock-ic{width:72px;height:72px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;font-size:32px;
+  background:rgba(232,194,122,.12);border:1px solid rgba(232,194,122,.35);animation:breathe 3s ease-in-out infinite}
+.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)!important}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+.unlocked{animation:unl .8s var(--spring)}
+@keyframes unl{0%{transform:scale(1)}40%{transform:scale(1.25) rotate(-12deg)}100%{transform:scale(1)}}
+
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
@@ -185,16 +200,19 @@ textarea.inp{min-height:70px;resize:vertical}
 
 <div class="top">
   <div class="title" id="title">Семейное древо</div>
-  <button class="ibtn primary" id="addBtn" title="Добавить человека"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <span class="badge" title="Режим редактирования">✎<span class="bt">Редактирование</span></span>
+  <button class="ibtn primary edit-only" id="addBtn" title="Добавить человека"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ibtn" id="menuBtn" title="Меню"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
 </div>
 
 <div class="menu" id="menu">
-  <button data-act="published">🌐&nbsp; Загрузить древо с сайта</button>
-  <button data-act="export">⬇️&nbsp; Сохранить в файл tree.json</button>
-  <button data-act="import">⬆️&nbsp; Загрузить из файла</button>
-  <button data-act="demo">✨&nbsp; Показать пример</button>
-  <button data-act="clear">🗑&nbsp; Очистить древо</button>
+  <button data-act="unlock" class="view-only">🔑&nbsp; Редактировать (пароль)</button>
+  <button data-act="published" class="edit-only">🌐&nbsp; Загрузить древо с сайта</button>
+  <button data-act="export" class="edit-only">⬇️&nbsp; Сохранить в файл tree.json</button>
+  <button data-act="import" class="edit-only">⬆️&nbsp; Загрузить из файла</button>
+  <button data-act="demo" class="edit-only">✨&nbsp; Показать пример</button>
+  <button data-act="clear" class="edit-only">🗑&nbsp; Очистить древо</button>
+  <button data-act="lock" class="edit-only">🔒&nbsp; Выйти из редактирования</button>
 </div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
@@ -210,8 +228,9 @@ textarea.inp{min-height:70px;resize:vertical}
   <div>
     <div class="seed"></div>
     <h2>Посадите своё древо</h2>
-    <p>Начните с себя или со старшего предка</p>
-    <button class="btn gold" id="emptyAdd">＋ Добавить первого человека</button>
+    <p class="edit-only">Начните с себя или со старшего предка</p>
+    <p class="view-only">Древо пока пустое</p>
+    <button class="btn gold edit-only" id="emptyAdd">＋ Добавить первого человека</button>
   </div>
 </div>
 
@@ -238,6 +257,17 @@ const demo = () => ({
   c1:{id:'c1',last:'Иванов',first:'Артём',middle:'Николаевич',sex:'m',birth:'1992',death:'',parents:['b1','b2'],spouse:'',photo:'',note:''},
   c2:{id:'c2',last:'Иванова',first:'Мария',middle:'Николаевна',sex:'f',birth:'1996',death:'',parents:['b1','b2'],spouse:'',photo:'',note:''},
 });
+
+// Пароль редактирования хранится только в виде хэша SHA-256
+const EDIT_HASH = '83bcf02d17a725ad5e3f9c783b33d149f9d5950a31727a07bdc6fdd242bc661d';
+let canEdit = false;
+try { canEdit = localStorage.getItem(KEY + '.unlock') === EDIT_HASH; } catch {}
+function applyMode(){ document.body.classList.toggle('edit', canEdit); }
+applyMode();
+async function sha256(s){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 
 let P = {}, local = null, edited = false;
 try {
@@ -545,7 +575,7 @@ function openDetails(id){
     ${dates ? `<div class="d-dates">${dates}</div>` : '<div></div>'}
     ${p.note ? `<div class="d-note">${esc(p.note)}</div>` : '<div></div>'}
     <div class="d-rel">${rel.map(([rid, t]) => `<span class="chip" data-go="${rid}">${t}: ${esc(P[rid].first || P[rid].last || '—')}</span>`).join('')}</div>
-    <div class="grid2">
+    <div class="grid2 edit-only">
       <button class="btn" data-a="parent" ${canParent?'':'disabled'}>↑ Родитель</button>
       <button class="btn" data-a="child">↓ Ребёнок</button>
       <button class="btn" data-a="spouse" ${canSpouse?'':'disabled'}>♥ Супруг(а)</button>
@@ -565,6 +595,7 @@ function openDetails(id){
 /* ================== форма ================== */
 let formPhoto = '', formSex = '';
 function openForm({id, rel, of} = {}){
+  if (!canEdit) return;
   const p = id ? P[id] : null, base = of ? P[of] : null;
   formPhoto = p?.photo || '';
   formSex = p?.sex || '';
@@ -667,6 +698,7 @@ function askConfirm(title, text, okLabel, onOk, onCancel){
 }
 
 function delPerson(id){
+  if (!canEdit) return;
   const p = P[id];
   askConfirm('Удалить человека?', `«${fullName(p)}» будет удалён(а) из древа вместе со связями.`, 'Удалить',
     () => doDelete(id), () => openDetails(id));
@@ -685,6 +717,15 @@ document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#me
 menu.querySelectorAll('button').forEach(b => b.onclick = () => {
   menu.classList.remove('on');
   const a = b.dataset.act;
+  if (a === 'unlock'){ openUnlock(); return; }
+  if (a === 'lock'){
+    canEdit = false; applyMode();
+    try { localStorage.removeItem(KEY + '.unlock'); } catch {}
+    loadPublished().then(pub => { if (pub) replaceAll(pub, false); });
+    toast('Режим просмотра. Ваши правки остались в этом браузере');
+    return;
+  }
+  if (!canEdit) return;
   if (a === 'export'){
     const blob = new Blob([JSON.stringify(P, null, 1)], {type:'application/json'});
     const link = document.createElement('a');
@@ -725,6 +766,33 @@ $('#importFile').onchange = e => {
 function replaceAll(data, markEdited = true){
   P = {}; render(); // анимация ухода
   setTimeout(() => { P = data; if (markEdited) save(); firstRender = true; render(); }, 550);
+}
+
+function openUnlock(){
+  openSheet(`<div class="stag">
+    <div class="lock-ic" id="lockIc">🔒</div>
+    <div class="h3" style="margin-bottom:6px">Режим редактирования</div>
+    <div style="text-align:center;color:var(--mute);font-size:14px">Введите пароль, чтобы добавлять, менять и удалять людей</div>
+    <div><input class="inp" id="pw" type="password" placeholder="Пароль" autocomplete="current-password" style="margin-top:16px;text-align:center"></div>
+    <div class="grid2"><button class="btn" id="pwNo">Отмена</button><button class="btn gold" id="pwYes">Войти</button></div>
+  </div>`);
+  const inp = $('#pw');
+  setTimeout(() => inp.focus(), 400);
+  const go = async () => {
+    let h = '';
+    try { h = await sha256(inp.value); } catch { toast('Браузер не поддерживает проверку пароля — откройте сайт по https'); return; }
+    if (h !== EDIT_HASH){
+      inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+      inp.value = ''; toast('Неверный пароль'); return;
+    }
+    canEdit = true;
+    try { localStorage.setItem(KEY + '.unlock', EDIT_HASH); } catch {}
+    const ic = $('#lockIc'); ic.textContent = '🔓'; ic.classList.add('unlocked');
+    setTimeout(() => { closeSheet(); applyMode(); toast('Редактирование включено'); }, 650);
+  };
+  $('#pwYes').onclick = go;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  $('#pwNo').onclick = closeSheet;
 }
 
 $('#addBtn').onclick = e => { ripple(e, e.currentTarget); openForm(); };
@@ -781,7 +849,9 @@ addEventListener('resize', () => fit(true));
 // Старт: если в этом браузере ничего не меняли — показываем опубликованное древо (свежая версия с сайта)
 (async () => {
   const pub = await loadPublished();
-  P = (!edited && pub) ? pub : (local || pub || demo());
+  // Родственники (без пароля) всегда видят опубликованную версию
+  if (!canEdit) P = pub || local || demo();
+  else P = (!edited && pub) ? pub : (local || pub || demo());
   render();
 })();
 })();
