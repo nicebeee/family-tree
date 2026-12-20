@@ -364,7 +364,9 @@
  },
  "p4vr0ki8": {
   "id": "p4vr0ki8",
-  "parents": [],
+  "parents": [
+   "pxxi32q2"
+  ],
   "spouse": "plnj5r4o",
   "last": "Тамазлыкарь",
   "first": "Ирина",
@@ -384,6 +386,19 @@
   "middle": "",
   "birth": "",
   "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "pxxi32q2": {
+  "id": "pxxi32q2",
+  "parents": [],
+  "spouse": "",
+  "last": "Винтилов",
+  "first": "Михаил",
+  "middle": "Тимофеевич",
+  "birth": "22.11.1928",
+  "death": "2017",
   "note": "",
   "sex": "m",
   "photo": ""
