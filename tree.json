@@ -91,7 +91,9 @@
  },
  "p5c9um17": {
   "id": "p5c9um17",
-  "parents": [],
+  "parents": [
+   "pn8fb3rs"
+  ],
   "spouse": "pvrpndwl",
   "last": "Павлов",
   "first": "Сергей",
@@ -324,6 +326,19 @@
   "last": "Валиулин",
   "first": "А",
   "middle": "С",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "pn8fb3rs": {
+  "id": "pn8fb3rs",
+  "parents": [],
+  "spouse": "",
+  "last": "Павлов",
+  "first": "Михаил",
+  "middle": "",
   "birth": "",
   "death": "",
   "note": "",
