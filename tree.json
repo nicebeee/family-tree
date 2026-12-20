@@ -494,5 +494,21 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pm7xmdim": {
+  "id": "pm7xmdim",
+  "parents": [
+   "pafhzhkb",
+   "pat2diro"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Анастасия",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
