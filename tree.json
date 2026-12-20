@@ -401,5 +401,21 @@
   "note": "",
   "sex": "f",
   "photo": ""
+ },
+ "peybupha": {
+  "id": "peybupha",
+  "parents": [
+   "p4vr0ki8",
+   "plnj5r4o"
+  ],
+  "spouse": "",
+  "last": "Тамазлыкарь",
+  "first": "Алена",
+  "middle": "Федоровна",
+  "birth": "27.06.1983",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
