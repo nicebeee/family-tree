@@ -77,6 +77,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .plate i:empty{display:none}
 
 /* ---------- зум ---------- */
+.viewsw{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:20;display:flex;background:var(--paper);border:1px solid var(--ink)}
+.viewsw button{padding:10px 14px;font-size:14px;max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewsw button + button{border-left:1px solid var(--ink)}
+.viewsw button.on{background:var(--ink);color:var(--paper)}
+.side-cap{font-family:var(--disp);font-weight:700;font-size:20px;text-anchor:middle}
 .zoom{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:20;display:flex;flex-direction:column;gap:6px}
 
 /* ---------- пусто ---------- */
@@ -226,6 +231,7 @@ body.edit .badge{display:inline-flex}
 </div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
+<div class="viewsw" id="viewSw"><button data-v="ped">Предки</button><button data-v="all">Вся семья</button></div>
 <div class="zoom">
   <button class="ibtn" id="zin"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ibtn" id="zout"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -689,10 +695,70 @@ function years(p){
 }
 function fullName(p){ return [p.last, p.first, p.middle].filter(Boolean).join(' ') || 'Без имени'; }
 
+/* ================== вид «Древо предков» ================== */
+let view = 'ped', center = '', pedSide = {}, pedDepth = {};
+try { view = localStorage.getItem(KEY + '.view') || 'ped'; center = localStorage.getItem(KEY + '.center') || ''; } catch {}
+function autoCenter(){
+  // человек с самой длинной родословной (при равенстве — самый младший)
+  let best = '', bestN = -1, bestY = -1;
+  Object.keys(P).forEach(id => {
+    const seen = new Set(), st = [...P[id].parents];
+    while (st.length){ const q = st.pop(); if (!P[q] || seen.has(q)) continue; seen.add(q); st.push(...P[q].parents); }
+    const y = parseInt(yearOf(P[id].birth)) || 0;
+    if (seen.size > bestN || (seen.size === bestN && y >= bestY)){ best = id; bestN = seen.size; bestY = y; }
+  });
+  return best;
+}
+function pedCenter(){ return P[center] ? center : autoCenter(); }
+function pedLayout(cid){
+  const pos = {}; pedSide = {}; pedDepth = {};
+  if (!P[cid]) return pos;
+  const parentsOf = id => {
+    const ps = P[id].parents.filter(q => P[q]);
+    return ps.sort((a, b) => (P[a].sex === 'm' ? 0 : P[a].sex === 'f' ? 2 : 1) - (P[b].sex === 'm' ? 0 : P[b].sex === 'f' ? 2 : 1));
+  };
+  const wm = {};
+  const w = (id, guard = new Set()) => {
+    if (guard.has(id)) return CW; guard.add(id);
+    const ps = parentsOf(id);
+    const v = ps.length ? Math.max(CW, ps.reduce((a, p) => a + w(p, new Set(guard)), 0) + GAP*(ps.length - 1)) : CW;
+    return wm[id] = v;
+  };
+  w(cid);
+  let maxD = 0;
+  const place = (id, left, d, side) => {
+    if (pos[id]) return; // предок, встречающийся дважды
+    pedDepth[id] = d; pedSide[id] = side; maxD = Math.max(maxD, d);
+    const ps = parentsOf(id);
+    let x = left;
+    ps.forEach((p, i) => { place(p, x, d + 1, d === 0 ? (i === 0 ? 'L' : 'R') : side); x += (wm[p] || CW) + GAP; });
+    const placedPs = ps.filter(p => pos[p]);
+    const c = placedPs.length ? placedPs.reduce((a, p) => a + pos[p].x + CW/2, 0) / placedPs.length : left + (wm[id] || CW)/2;
+    pos[id] = {x: c - CW/2, y: 0};
+  };
+  place(cid, 0, 0, 'C');
+  Object.keys(pos).forEach(id => pos[id].y = (maxD - pedDepth[id]) * ROW);
+  return pos;
+}
+const relName = k => k === 1 ? 'Родители' : k === 2 ? 'Бабушки и дедушки' : 'Пра'.repeat(1) + 'пра'.repeat(k - 3) + 'бабушки и ' + 'пра'.repeat(k - 2) + 'дедушки';
+function setView(v, cid){
+  view = v; if (cid !== undefined) center = cid;
+  try { localStorage.setItem(KEY + '.view', v); if (cid !== undefined) localStorage.setItem(KEY + '.center', cid); } catch {}
+  updateViewSwitch(); render(); setTimeout(() => fit(true), 60);
+}
+function updateViewSwitch(){
+  const el = document.getElementById('viewSw'); if (!el) return;
+  el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  const c = P[pedCenter()];
+  el.querySelector('[data-v=ped]').textContent = c ? 'Предки: ' + (c.first || c.last) : 'Предки';
+}
+
 function render(opts = {}){
-  const lay = layout(); target = lay.pos;
+  const isPed = view === 'ped' && Object.keys(P).length;
+  target = isPed ? pedLayout(pedCenter()) : layout().pos;
+  const vis = new Set(Object.keys(target));
   // новые и обновлённые карточки
-  const order = Object.keys(P).sort((a,b) => target[a].y - target[b].y || target[a].x - target[b].x);
+  const order = [...vis].sort((a,b) => target[a].y - target[b].y || target[a].x - target[b].x);
   let n = 0;
   order.forEach(id => {
     const p = P[id];
@@ -714,14 +780,14 @@ function render(opts = {}){
   });
   // удалённые
   Object.keys(cards).forEach(id => {
-    if (!P[id]){
+    if (!P[id] || !vis.has(id)){
       const el = cards[id]; delete cards[id]; delete cur[id];
       el.classList.add('leave'); el.style.pointerEvents = 'none';
       setTimeout(() => el.remove(), 520);
     }
   });
   // линии
-  links = computeLinks();
+  links = computeLinks().filter(l => vis.has(l.a) && (l.type === 'spouse' ? vis.has(l.b) : vis.has(l.c) && (l.type !== 'couple' || vis.has(l.b))));
   assignLanes();
   const keep = new Set(links.map(l => l.key));
   Object.keys(linkEls).forEach(k => { if (!keep.has(k)){ linkEls[k].remove(); delete linkEls[k]; } });
@@ -736,6 +802,7 @@ function render(opts = {}){
   });
   paintFamilies();
   drawGens();
+  updateViewSwitch();
   $('#empty').classList.toggle('on', Object.keys(P).length === 0);
   startAnim();
   if (firstRender){ fit(false); firstRender = false; }
@@ -794,7 +861,14 @@ function assignLanes(){
 const FAM_COLORS = ['#1d3cff', '#e0352b', '#0f9d58', '#f08c00', '#8e44ad', '#d6336c', '#795548', '#546e7a'];
 let famColor = {};
 function paintFamilies(){
+  const sideCol = id => view === 'ped' ? (pedSide[id] === 'L' ? '#1d3cff' : pedSide[id] === 'R' ? '#e0352b' : '#000') : null;
   links.forEach(l => {
+    if (view === 'ped'){
+      const g = linkEls[l.key]; if (!g) return;
+      if (l.type === 'spouse') g.querySelector('.med').style.fill = pedSide[l.a] !== pedSide[l.b] || sideCol(l.a) === '#000' ? '#000' : sideCol(l.a);
+      else g.querySelector('path.link').style.stroke = sideCol(l.c);
+      return;
+    }
     const g = linkEls[l.key]; if (!g) return;
     if (l.type === 'spouse'){
       const c = famColor['c:' + [l.a, l.b].sort().join(',')];
@@ -807,12 +881,27 @@ let genMinX = 0;
 function drawGens(){
   let g = svg.querySelector('#gens');
   if (!g){ g = document.createElementNS(NS, 'g'); g.id = 'gens'; svg.prepend(g); }
-  const ids = Object.keys(P);
+  const ids = Object.keys(target).filter(id => P[id]);
   if (!ids.length){ g.innerHTML = ''; return; }
   const rows = [...new Set(ids.map(id => target[id].y))].sort((a,b) => a-b);
   const num = y => Math.round(y / ROW) + 1;
   genMinX = Math.min(...ids.map(id => target[id].x));
   const x = genMinX - 18;
+  if (view === 'ped'){
+    const maxY = Math.max(...rows), topY = Math.min(...rows);
+    const sideX = sd => { const xs = ids.filter(i => pedSide[i] === sd).map(i => target[i].x + CW/2); return xs.length ? (Math.min(...xs) + Math.max(...xs))/2 : null; };
+    const lx = sideX('L'), rx = sideX('R');
+    g.innerHTML = rows.map(y => {
+      const k = Math.round((maxY - y) / ROW);
+      return k === 0 ? '' : `
+      <text class="gen-num" x="${x}" y="${y+PY+12}">${k}</text>
+      <line class="gen-rule" x1="${x-74}" x2="${x}" y1="${y+PY+22}" y2="${y+PY+22}"/>
+      <text class="gen-cap" x="${x}" y="${y+PY+40}">${relName(k)}</text>`;
+    }).join('') +
+    (lx !== null ? `<text class="side-cap" x="${lx}" y="${topY-34}" fill="#1d3cff">Линия отца</text>` : '') +
+    (rx !== null ? `<text class="side-cap" x="${rx}" y="${topY-34}" fill="#e0352b">Линия матери</text>` : '');
+    return;
+  }
   g.innerHTML = rows.map((y, i) => `
     <text class="gen-num" x="${x}" y="${y+PY+12}">${num(y)}</text>
     <line class="gen-rule" x1="${x-74}" x2="${x}" y1="${y+PY+22}" y2="${y+PY+22}"/>
@@ -853,7 +942,7 @@ function apply(smooth){
 }
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 function zoomAt(x, y, ns, smooth){
-  ns = clamp(ns, .2, 2.5);
+  ns = clamp(ns, .12, 2.5);
   const wx = (x - tx)/sc, wy = (y - ty)/sc;
   sc = ns; tx = x - wx*sc; ty = y - wy*sc; apply(smooth);
 }
@@ -862,9 +951,10 @@ function fit(smooth = true){
   if (!ids.length){ tx = innerWidth/2; ty = innerHeight/2; sc = 1; apply(smooth); return; }
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   ids.forEach(id => { const t = target[id]; x0=Math.min(x0,t.x); y0=Math.min(y0,t.y); x1=Math.max(x1,t.x+CW); y1=Math.max(y1,t.y+CH); });
-  x0 -= 100; // место для номеров поколений
+  x0 -= view === 'ped' ? 190 : 100; // место для подписей рядов
+  if (view === 'ped') y0 -= 50;
   const top = 80, pad = 30, W = innerWidth - pad*2, H = innerHeight - top - pad - 60;
-  sc = clamp(Math.min(W/(x1-x0), H/(y1-y0)), .25, 1.1);
+  sc = clamp(Math.min(W/(x1-x0), H/(y1-y0)), .12, 1.1);
   tx = innerWidth/2 - ((x0+x1)/2)*sc; ty = top + H/2 + 10 - ((y0+y1)/2)*sc;
   apply(smooth);
 }
@@ -887,7 +977,7 @@ addEventListener('pointermove', e => {
   else if (pts.size >= 2 && pinch){
     const [a,b] = [...pts.values()];
     const d = Math.hypot(a.x-b.x, a.y-b.y), mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
-    const ns = clamp(pinch.s * d/pinch.d, .2, 2.5);
+    const ns = clamp(pinch.s * d/pinch.d, .12, 2.5);
     const wx = (pinch.mx - pinch.tx)/pinch.s, wy = (pinch.my - pinch.ty)/pinch.s;
     sc = ns; tx = mx - wx*sc; ty = my - wy*sc; apply(false);
   }
@@ -945,6 +1035,7 @@ function openDetails(id){
     ${dates ? `<div class="d-dates">${dates}</div>` : '<div></div>'}
     ${p.note ? `<div class="d-note">${esc(p.note)}</div>` : '<div></div>'}
     <div class="d-rel">${rel.map(([rid, t]) => `<span class="chip" data-go="${rid}">${t}: ${esc(P[rid].first || P[rid].last || '—')}</span>`).join('')}</div>
+    <div class="grid2"><button class="btn full" id="dPed">🌳 Древо предков: ${esc(p.first || p.last || '')} в центре</button></div>
     <div class="grid2 edit-only">
       <button class="btn" data-a="parent" ${canParent?'':'disabled'}>↑ Родитель</button>
       <button class="btn" data-a="child">↓ Ребёнок</button>
@@ -954,6 +1045,7 @@ function openDetails(id){
       <button class="btn danger" data-a="del">Удалить</button>
     </div></div>`);
   body.querySelectorAll('[data-go]').forEach(c => c.onclick = () => openDetails(c.dataset.go));
+  $('#dPed').onclick = () => { closeSheet(); setView('ped', id); };
   body.querySelectorAll('[data-a]').forEach(b => b.onclick = ev => {
     ripple(ev, b);
     const a = b.dataset.a;
@@ -1217,8 +1309,8 @@ function saveForm({id, rel, of}){
   const from = of || np.parents[0];
   save(); render(from ? {spawn:{[np.id]: from}} : {});
   closeSheet();
-  setTimeout(() => { focusOn(np.id); burst(np.id); }, 350);
-  toast(`${np.first || np.last} добавлен(а) в древо`);
+  if (target[np.id]){ setTimeout(() => { focusOn(np.id); burst(np.id); }, 350); toast(`${np.first || np.last} добавлен(а) в древо`); }
+  else toast(`${np.first || np.last} добавлен(а) — виден(а) в режиме «Вся семья»`);
 }
 
 function askConfirm(title, text, okLabel, onOk, onCancel){
@@ -1345,6 +1437,7 @@ function openUnlock(){
   $('#pwNo').onclick = closeSheet;
 }
 
+$('#viewSw').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.v !== view) setView(b.dataset.v); });
 $('#cloud').onclick = e => { ripple(e, e.currentTarget); openCloud(); };
 cloudIdle();
 $('#addBtn').onclick = e => { ripple(e, e.currentTarget); openForm(); };
@@ -1364,6 +1457,7 @@ addEventListener('resize', () => fit(true));
   // Родственники (без пароля) всегда видят опубликованную версию
   if (!canEdit) P = pub || local || demo();
   else P = (!edited && pub) ? pub : (local || pub || demo());
+  updateViewSwitch();
   render();
   secret = await loadSecret();
   if (canEdit && !ghToken && secret) setTimeout(() => toast('Нажмите на облако и введите секретное слово, чтобы изменения сохранялись'), 1200);
