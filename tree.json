@@ -156,7 +156,8 @@
  "pz5m38me": {
   "id": "pz5m38me",
   "parents": [
-   "pafhzhkb"
+   "pafhzhkb",
+   "pat2diro"
   ],
   "spouse": "p577r1kd",
   "last": "Косаченко",
@@ -423,7 +424,7 @@
  "pafhzhkb": {
   "id": "pafhzhkb",
   "parents": [],
-  "spouse": "",
+  "spouse": "pat2diro",
   "last": "Косаченко",
   "first": "Никита",
   "middle": "",
@@ -431,6 +432,19 @@
   "death": "",
   "note": "",
   "sex": "m",
+  "photo": ""
+ },
+ "pat2diro": {
+  "id": "pat2diro",
+  "parents": [],
+  "spouse": "pafhzhkb",
+  "last": "Косаченко",
+  "first": "Дарья",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "",
   "photo": ""
  }
 }
