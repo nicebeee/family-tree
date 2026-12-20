@@ -519,20 +519,33 @@ function openCloud(){
 function layout(){
   const ids = Object.keys(P), gen = {};
   ids.forEach(i => gen[i] = 0);
-  for (let it = 0; it < 60; it++){
+  const par = i => P[i].parents.filter(q => P[q]);
+  const kids = {}; ids.forEach(i => kids[i] = []);
+  ids.forEach(i => par(i).forEach(q => kids[q].push(i)));
+  // порядок «родители раньше детей»
+  const order = [], indeg = {}, queue = [];
+  ids.forEach(i => { indeg[i] = par(i).length; if (!indeg[i]) queue.push(i); });
+  while (queue.length){ const i = queue.shift(); order.push(i); kids[i].forEach(c => { if (--indeg[c] === 0) queue.push(c); }); }
+  ids.forEach(i => { if (!order.includes(i)) order.push(i); }); // на случай ошибочных петель
+  const rev = [...order].reverse();
+  for (let it = 0; it < 50; it++){
     let ch = false;
-    ids.forEach(i => {
-      const p = P[i]; let g = gen[i];
-      p.parents.forEach(q => { if (P[q]) g = Math.max(g, gen[q] + 1); });
-      if (p.spouse && P[p.spouse]) g = Math.max(g, gen[p.spouse]);
-      if (g !== gen[i]){ gen[i] = g; ch = true; }
-    });
+    const set = (i, g) => { if (g > gen[i]){ gen[i] = g; ch = true; } };
+    // 1) ребёнок — ниже всех своих родителей
+    order.forEach(i => par(i).forEach(q => set(i, gen[q] + 1)));
+    // 2) родитель — прямо над самым верхним из своих детей (не «зависает» у дедушек)
+    rev.forEach(i => { if (kids[i].length) set(i, Math.min(...kids[i].map(c => gen[c])) - 1); });
+    // 3) супруги — в одном ряду
+    ids.forEach(i => { const s2 = P[i].spouse; if (s2 && P[s2]) set(i, gen[s2]); });
     if (!ch) break;
   }
+  const minGen = Math.min(...ids.map(i => gen[i]));
+  ids.forEach(i => gen[i] -= minGen);
   const gens = [...new Set(Object.values(gen))].sort((a,b)=>a-b);
   const pos = {};
   const center = id => pos[id].x + CW/2;
-  gens.forEach((g, row) => {
+  gens.forEach(g => {
+    const row = g; // пустые поколения не схлопываются
     const mem = ids.filter(i => gen[i] === g), seen = new Set(), units = [];
     mem.forEach(m => {
       if (seen.has(m)) return;
@@ -545,13 +558,14 @@ function layout(){
         const k0 = pk(u[0]), k1 = pk(u[1]);
         if ((k0 === null && k1 !== null) || (k0 !== null && k1 !== null && k1 < k0)) u.reverse();
       }
-      let xs = [];
-      u.forEach(id => P[id].parents.forEach(q => { if (pos[q]) xs.push(center(q)); }));
-      units.push({u, key: xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null});
+      // ключ пары — по «своему» ребёнку (тот, чьи родители левее), чтобы братья и сёстры стояли рядом
+      const ks = u.map(pk).filter(k => k !== null);
+      units.push({u, key: ks.length ? Math.min(...ks) : null, key2: ks.length ? Math.max(...ks) : null});
     });
     let last = -1e9;
     units.forEach((un, i) => { un.real = un.key !== null; if (!un.real) un.key = last + 0.001; last = un.key; un.i = i; });
-    units.sort((a,b) => a.key - b.key || a.i - b.i);
+    // среди братьев и сестёр пара с супругом «издалека» встаёт с того края, где родители супруга
+    units.sort((a,b) => a.key - b.key || ((a.key2 ?? a.key) - (b.key2 ?? b.key)) || a.i - b.i);
     let cursor = -Infinity;
     units.forEach(un => {
       const w = un.u.length*CW + (un.u.length-1)*SG;
@@ -626,6 +640,7 @@ function render(opts = {}){
   });
   // линии
   links = computeLinks();
+  assignLanes();
   const keep = new Set(links.map(l => l.key));
   Object.keys(linkEls).forEach(k => { if (!keep.has(k)){ linkEls[k].remove(); delete linkEls[k]; } });
   links.forEach((l, i) => {
@@ -657,8 +672,35 @@ function pathFor(l){
     const B = cur[l.b]; if (!B) return '';
     ox = (A.x + B.x)/2 + CW/2; oy = (A.y + B.y)/2 + PY + 6;
   } else { ox = A.x + CW/2; oy = A.y + CH; }
-  const cx = C.x + CW/2, cy = C.y, my = cy - 36;
+  const cx = C.x + CW/2, cy = C.y, my = cy - 26 - Math.min(famLane[l.fam] || 0, 4) * 15;
   return `M${ox} ${oy} V${my} H${cx} V${cy}`;
+}
+// Чтобы линии разных семей не сливались: у каждой семьи своя высота «шины»
+let famLane = {};
+function famOf(l){ return l.type === 'couple' ? 'c:' + [l.a, l.b].sort().join(',') : 's:' + l.a; }
+function assignLanes(){
+  famLane = {};
+  const fams = {};
+  links.forEach(l => {
+    if (l.type === 'spouse') return;
+    const f = famOf(l); l.fam = f;
+    const A = target[l.a], C = target[l.c]; if (!A || !C) return;
+    const ox = l.type === 'couple' && target[l.b] ? (A.x + target[l.b].x)/2 + CW/2 : A.x + CW/2;
+    const cx = C.x + CW/2;
+    const F = fams[f] || (fams[f] = {row: C.y, lo: ox, hi: ox});
+    F.lo = Math.min(F.lo, cx); F.hi = Math.max(F.hi, cx);
+  });
+  const byRow = {};
+  Object.entries(fams).forEach(([f, F]) => (byRow[F.row] = byRow[F.row] || []).push([f, F]));
+  Object.values(byRow).forEach(list => {
+    list.sort((a, b) => a[1].lo - b[1].lo);
+    const ends = [];
+    list.forEach(([f, F]) => {
+      let lane = ends.findIndex(e => e < F.lo - 12);
+      if (lane < 0){ lane = ends.length; ends.push(0); }
+      ends[lane] = F.hi; famLane[f] = lane;
+    });
+  });
 }
 const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV'];
 let genMinX = 0;
@@ -668,10 +710,11 @@ function drawGens(){
   const ids = Object.keys(P);
   if (!ids.length){ g.innerHTML = ''; return; }
   const rows = [...new Set(ids.map(id => target[id].y))].sort((a,b) => a-b);
+  const num = y => Math.round(y / ROW) + 1;
   genMinX = Math.min(...ids.map(id => target[id].x));
   const x = genMinX - 18;
   g.innerHTML = rows.map((y, i) => `
-    <text class="gen-num" x="${x}" y="${y+PY+12}">${i+1}</text>
+    <text class="gen-num" x="${x}" y="${y+PY+12}">${num(y)}</text>
     <line class="gen-rule" x1="${x-74}" x2="${x}" y1="${y+PY+22}" y2="${y+PY+22}"/>
     <text class="gen-cap" x="${x}" y="${y+PY+40}">поколение</text>`).join('');
 }
