@@ -1,0 +1,105 @@
+{
+ "a1": {
+  "id": "a1",
+  "last": "Иванов",
+  "first": "Пётр",
+  "middle": "Сергеевич",
+  "sex": "m",
+  "birth": "1938",
+  "death": "2009",
+  "parents": [],
+  "spouse": "a2",
+  "photo": "",
+  "note": ""
+ },
+ "a2": {
+  "id": "a2",
+  "last": "Иванова",
+  "first": "Анна",
+  "middle": "Михайловна",
+  "sex": "f",
+  "birth": "1941",
+  "death": "",
+  "parents": [],
+  "spouse": "a1",
+  "photo": "",
+  "note": ""
+ },
+ "b1": {
+  "id": "b1",
+  "last": "Иванов",
+  "first": "Николай",
+  "middle": "Петрович",
+  "sex": "m",
+  "birth": "1965",
+  "death": "",
+  "parents": [
+   "a1",
+   "a2"
+  ],
+  "spouse": "b2",
+  "photo": "",
+  "note": ""
+ },
+ "b2": {
+  "id": "b2",
+  "last": "Иванова",
+  "first": "Елена",
+  "middle": "Викторовна",
+  "sex": "f",
+  "birth": "1967",
+  "death": "",
+  "parents": [],
+  "spouse": "b1",
+  "photo": "",
+  "note": ""
+ },
+ "b3": {
+  "id": "b3",
+  "last": "Смирнова",
+  "first": "Ольга",
+  "middle": "Петровна",
+  "sex": "f",
+  "birth": "1969",
+  "death": "",
+  "parents": [
+   "a1",
+   "a2"
+  ],
+  "spouse": "",
+  "photo": "",
+  "note": ""
+ },
+ "c1": {
+  "id": "c1",
+  "last": "Иванов",
+  "first": "Артём",
+  "middle": "Николаевич",
+  "sex": "m",
+  "birth": "1992",
+  "death": "",
+  "parents": [
+   "b1",
+   "b2"
+  ],
+  "spouse": "",
+  "photo": "",
+  "note": ""
+ },
+ "c2": {
+  "id": "c2",
+  "last": "Иванова",
+  "first": "Мария",
+  "middle": "Николаевна",
+  "sex": "f",
+  "birth": "1996",
+  "death": "",
+  "parents": [
+   "b1",
+   "b2"
+  ],
+  "spouse": "",
+  "photo": "",
+  "note": ""
+ }
+}

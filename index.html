@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Семейное древо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1020; --bg2:#121a33; --gold:#e8c27a; --gold2:#f5dfae; --ink:#eef1fa; --mute:#9aa3c2;
+  --glass:rgba(255,255,255,.06); --line:rgba(232,194,122,.55);
+  --m:#7fb2ff; --f:#ff9ec4; --o:#b9a6ff;
+  --spring:cubic-bezier(.2,1.25,.3,1); --ease:cubic-bezier(.65,0,.35,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+/* ---------- фон ---------- */
+.bg{position:fixed;inset:-10%;z-index:0;pointer-events:none;transition:transform .2s linear}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:.55;mix-blend-mode:screen}
+.b1{width:55vmax;height:55vmax;background:radial-gradient(circle,#3b2d7a,transparent 65%);left:-10%;top:-15%;animation:drift1 22s ease-in-out infinite}
+.b2{width:50vmax;height:50vmax;background:radial-gradient(circle,#7a4d1f,transparent 65%);right:-15%;bottom:-10%;animation:drift2 26s ease-in-out infinite}
+.b3{width:40vmax;height:40vmax;background:radial-gradient(circle,#1d4f7a,transparent 65%);left:35%;top:40%;animation:drift3 30s ease-in-out infinite}
+@keyframes drift1{50%{transform:translate(18vw,12vh) scale(1.15)}}
+@keyframes drift2{50%{transform:translate(-15vw,-14vh) scale(1.2)}}
+@keyframes drift3{50%{transform:translate(-20vw,10vh) scale(.85)}}
+#dust{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ---------- верхняя панель ---------- */
+.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;
+  background:linear-gradient(180deg,rgba(11,16,32,.9),rgba(11,16,32,0));}
+.title{flex:1;font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:26px;letter-spacing:.5px;white-space:nowrap;overflow:hidden}
+.title span{display:inline-block;opacity:0;transform:translateY(14px);color:var(--gold2);text-shadow:0 0 18px rgba(232,194,122,.35);
+  animation:letter .7s var(--spring) forwards, glint 6s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + 1.5s)}
+@keyframes glint{0%,8%,100%{color:var(--gold2);text-shadow:0 0 18px rgba(232,194,122,.35)}4%{color:#fff;text-shadow:0 0 14px #fff,0 0 30px var(--gold)}}
+@keyframes letter{to{opacity:1;transform:none}}
+.ibtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:var(--glass);
+  border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  transition:transform .3s var(--spring),background .3s;position:relative;overflow:hidden}
+.ibtn:active{transform:scale(.88)}
+.ibtn:hover{background:rgba(255,255,255,.12)}
+.ibtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.primary{background:linear-gradient(135deg,var(--gold),#c98f3c);color:#1b1306;border:0;box-shadow:0 6px 24px rgba(232,194,122,.35)}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rip .6s ease-out forwards;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+
+/* ---------- холст ---------- */
+#vp{position:fixed;inset:0;z-index:5;touch-action:none;cursor:grab}
+#vp.grabbing{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible}
+.link{fill:none;stroke:var(--line);stroke-width:2;stroke-linecap:round}
+.link.new{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.3s var(--ease) forwards;animation-delay:var(--d,0s)}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pulse{fill:none;stroke:var(--gold2);stroke-width:3;stroke-linecap:round;stroke-dasharray:.05 .95;
+  filter:drop-shadow(0 0 4px var(--gold));animation:flow 3.2s linear infinite;opacity:.9}
+@keyframes flow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.heart path{fill:#ff7aa8;transform-box:fill-box;transform-origin:center;animation:beat 1.6s ease-in-out infinite;filter:drop-shadow(0 0 6px #ff7aa8)}
+.heart.new{animation:pop .7s var(--spring) both;animation-delay:var(--d,0s)}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.3)}30%{transform:scale(1.05)}45%{transform:scale(1.2)}}
+@keyframes pop{from{opacity:0}to{opacity:1}}
+
+/* ---------- карточки ---------- */
+.card{position:absolute;left:0;top:0;width:150px;height:196px;perspective:600px}
+.card-in{width:100%;height:100%;animation:cardIn 1s var(--spring) both;animation-delay:var(--d,0s)}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(.5) rotateX(50deg);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+.card.leave .card-in{animation:cardOut .5s var(--ease) forwards}
+@keyframes cardOut{to{opacity:0;transform:scale(.3) rotate(-12deg);filter:blur(8px)}}
+.bob{width:100%;height:100%;animation:bob 6s ease-in-out infinite;animation-delay:var(--b,0s)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.face{width:100%;height:100%;border-radius:22px;padding:16px 10px 12px;text-align:center;cursor:pointer;
+  background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.03));
+  border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .45s var(--spring),box-shadow .45s,border-color .45s;position:relative;overflow:hidden}
+.face::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);
+  transform:translateX(-120%);transition:transform .9s var(--ease)}
+.face:hover{transform:translateY(-8px) scale(1.04);border-color:rgba(232,194,122,.6);box-shadow:0 18px 40px rgba(0,0,0,.45),0 0 30px rgba(232,194,122,.2)}
+.face:hover::before{transform:translateX(120%)}
+.card.sel .face{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 40px rgba(232,194,122,.45)}
+.ava{position:relative;width:86px;height:86px;margin:0 auto 10px}
+.ring{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(from 0deg,var(--c),transparent 40%,var(--c) 60%,transparent);
+  animation:spin 5s linear infinite;-webkit-mask:radial-gradient(circle,transparent 60%,#000 61%);mask:radial-gradient(circle,transparent 60%,#000 61%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pic{position:absolute;inset:3px;border-radius:50%;overflow:hidden;display:grid;place-items:center;
+  font-family:"Cormorant Garamond",serif;font-size:32px;font-weight:700;color:#fff;background:var(--g)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.nm b{display:block;font-family:"Cormorant Garamond",serif;font-size:19px;line-height:1.05;font-weight:700;color:var(--gold2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm span{display:block;font-size:12px;line-height:1.3;color:var(--ink);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yr{font-size:11px;color:var(--mute);margin-top:5px;letter-spacing:.5px}
+
+/* ---------- зум ---------- */
+.zoom{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:20;display:flex;flex-direction:column;gap:8px}
+
+/* ---------- пусто ---------- */
+.empty{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;padding:30px}
+.empty.on{display:grid}
+.empty h2{font-family:"Cormorant Garamond",serif;font-size:34px;color:var(--gold2);margin-bottom:8px;animation:letter .9s var(--spring) both}
+.empty p{color:var(--mute);margin-bottom:22px;animation:letter .9s .1s var(--spring) both;opacity:0}
+.empty .seed{width:90px;height:90px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle,var(--gold),transparent 70%);animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.25);opacity:.6}}
+
+/* ---------- кнопки ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:14px;font-weight:600;font-size:14px;
+  background:var(--glass);border:1px solid rgba(255,255,255,.12);transition:transform .3s var(--spring),background .3s;position:relative;overflow:hidden}
+.btn:active{transform:scale(.94)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#c98f3c);color:#1b1306;border:0}
+.btn.danger{color:#ff8d8d;border-color:rgba(255,120,120,.3)}
+.btn[disabled]{opacity:.35;pointer-events:none}
+
+/* ---------- шторка / модалки ---------- */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(5,8,18,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  opacity:0;pointer-events:none;transition:opacity .35s}
+.ov.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;z-index:51;width:min(520px,100%);max-height:92vh;overflow:auto;
+  background:linear-gradient(180deg,#1a2244,#121933);border:1px solid rgba(255,255,255,.1);border-bottom:0;
+  border-radius:28px 28px 0 0;padding:14px 20px calc(env(safe-area-inset-bottom) + 22px);
+  transform:translate(-50%,110%);transition:transform .6s var(--spring);box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:0 auto 16px}
+.sheet .stag>*{opacity:0;transform:translateY(16px)}
+.sheet.on .stag>*{animation:letter .6s var(--spring) forwards}
+.sheet.on .stag>*:nth-child(1){animation-delay:.08s}.sheet.on .stag>*:nth-child(2){animation-delay:.14s}
+.sheet.on .stag>*:nth-child(3){animation-delay:.2s}.sheet.on .stag>*:nth-child(4){animation-delay:.26s}
+.sheet.on .stag>*:nth-child(5){animation-delay:.32s}.sheet.on .stag>*:nth-child(6){animation-delay:.38s}
+.sheet.on .stag>*:nth-child(7){animation-delay:.44s}.sheet.on .stag>*:nth-child(8){animation-delay:.5s}
+.d-ava{width:128px;height:128px;margin:4px auto 14px}
+.d-ava .pic{font-size:48px}
+.d-name{text-align:center;font-family:"Cormorant Garamond",serif;font-size:28px;font-weight:700;color:var(--gold2);line-height:1.1}
+.d-sub{text-align:center;color:var(--ink);margin-top:4px}
+.d-dates{text-align:center;color:var(--mute);font-size:13px;margin-top:8px}
+.d-note{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--glass);color:var(--ink);font-size:14px;line-height:1.5;white-space:pre-wrap}
+.d-rel{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.chip{font-size:12px;padding:6px 10px;border-radius:20px;background:rgba(232,194,122,.12);color:var(--gold2);border:1px solid rgba(232,194,122,.25);cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.grid2 .full{grid-column:1/-1}
+
+.f-photo{width:120px;height:120px;margin:0 auto 6px;position:relative;cursor:pointer}
+.f-photo .pic{inset:0;border:2px dashed rgba(232,194,122,.5);background:rgba(255,255,255,.04);font-size:13px;font-family:Manrope;font-weight:500;color:var(--mute);transition:transform .4s var(--spring)}
+.f-photo:active .pic{transform:scale(.94)}
+.f-photo .cam{position:absolute;right:2px;bottom:2px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(135deg,var(--gold),#c98f3c);color:#1b1306;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.f-photo .cam svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.rmph{display:block;margin:0 auto 10px;font-size:12px;color:var(--mute);text-decoration:underline}
+.h3{font-family:"Cormorant Garamond",serif;font-size:24px;text-align:center;color:var(--gold2);margin-bottom:14px}
+label.fl{display:block;margin-top:10px}
+label.fl span{display:block;font-size:12px;color:var(--mute);margin:0 0 5px 4px}
+.inp{width:100%;padding:13px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  color:var(--ink);font:inherit;font-size:16px;outline:none;transition:border-color .3s,box-shadow .3s,background .3s}
+.inp:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(232,194,122,.15);background:rgba(255,255,255,.09)}
+textarea.inp{min-height:70px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px;background:rgba(255,255,255,.05);border-radius:14px;padding:4px;position:relative}
+.seg button{flex:1;padding:10px;border-radius:11px;font-size:14px;color:var(--mute);transition:all .35s var(--spring)}
+.seg button.on{background:rgba(232,194,122,.18);color:var(--gold2);transform:scale(1.03)}
+
+.menu{position:fixed;top:calc(env(safe-area-inset-top) + 62px);right:16px;z-index:40;min-width:220px;padding:6px;border-radius:18px;
+  background:rgba(26,34,68,.95);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px);
+  transform-origin:top right;transform:scale(.6) translateY(-10px);opacity:0;pointer-events:none;transition:all .4s var(--spring)}
+.menu.on{transform:none;opacity:1;pointer-events:auto}
+.menu button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:12px;font-size:14px}
+.menu button:hover{background:rgba(255,255,255,.08)}
+
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:90;padding:12px 18px;border-radius:14px;
+  background:rgba(26,34,68,.96);border:1px solid rgba(232,194,122,.35);font-size:14px;
+  transform:translate(-50%,40px) scale(.9);opacity:0;transition:all .5s var(--spring);pointer-events:none;max-width:90vw;text-align:center}
+.toast.on{transform:translate(-50%,0);opacity:1}
+
+.hint{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:15;font-size:12px;color:var(--mute);
+  opacity:0;animation:letter 1s 1.8s forwards, fadeaway 1s 8s forwards}
+@keyframes fadeaway{to{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<div class="bg" id="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<canvas id="dust"></canvas>
+
+<div id="vp"><div id="stage"><svg id="links"></svg></div></div>
+
+<div class="top">
+  <div class="title" id="title">Семейное древо</div>
+  <button class="ibtn primary" id="addBtn" title="Добавить человека"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ibtn" id="menuBtn" title="Меню"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+</div>
+
+<div class="menu" id="menu">
+  <button data-act="published">🌐&nbsp; Загрузить древо с сайта</button>
+  <button data-act="export">⬇️&nbsp; Сохранить в файл tree.json</button>
+  <button data-act="import">⬆️&nbsp; Загрузить из файла</button>
+  <button data-act="demo">✨&nbsp; Показать пример</button>
+  <button data-act="clear">🗑&nbsp; Очистить древо</button>
+</div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<div class="zoom">
+  <button class="ibtn" id="zin"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ibtn" id="zout"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button class="ibtn" id="zfit" title="Показать всё"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+
+<div class="hint">Перетаскивайте и масштабируйте древо · нажмите на карточку</div>
+
+<div class="empty" id="empty">
+  <div>
+    <div class="seed"></div>
+    <h2>Посадите своё древо</h2>
+    <p>Начните с себя или со старшего предка</p>
+    <button class="btn gold" id="emptyAdd">＋ Добавить первого человека</button>
+  </div>
+</div>
+
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div id="sheetBody"></div></div>
+<input type="file" id="photoFile" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+/* ================== данные ================== */
+const KEY = 'familyTree.v1';
+const CW = 150, CH = 196, SG = 44, GAP = 50, ROW = 290;
+const $ = s => document.querySelector(s);
+const uid = () => 'p' + Math.random().toString(36).slice(2, 9);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const demo = () => ({
+  a1:{id:'a1',last:'Иванов',first:'Пётр',middle:'Сергеевич',sex:'m',birth:'1938',death:'2009',parents:[],spouse:'a2',photo:'',note:''},
+  a2:{id:'a2',last:'Иванова',first:'Анна',middle:'Михайловна',sex:'f',birth:'1941',death:'',parents:[],spouse:'a1',photo:'',note:''},
+  b1:{id:'b1',last:'Иванов',first:'Николай',middle:'Петрович',sex:'m',birth:'1965',death:'',parents:['a1','a2'],spouse:'b2',photo:'',note:''},
+  b2:{id:'b2',last:'Иванова',first:'Елена',middle:'Викторовна',sex:'f',birth:'1967',death:'',parents:[],spouse:'b1',photo:'',note:''},
+  b3:{id:'b3',last:'Смирнова',first:'Ольга',middle:'Петровна',sex:'f',birth:'1969',death:'',parents:['a1','a2'],spouse:'',photo:'',note:''},
+  c1:{id:'c1',last:'Иванов',first:'Артём',middle:'Николаевич',sex:'m',birth:'1992',death:'',parents:['b1','b2'],spouse:'',photo:'',note:''},
+  c2:{id:'c2',last:'Иванова',first:'Мария',middle:'Николаевна',sex:'f',birth:'1996',death:'',parents:['b1','b2'],spouse:'',photo:'',note:''},
+});
+
+let P = {}, local = null, edited = false;
+try {
+  const raw = localStorage.getItem(KEY);
+  local = raw ? normalize(JSON.parse(raw)) : null;
+  edited = localStorage.getItem(KEY + '.edited') === '1';
+} catch {}
+
+function normalize(d){
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('bad');
+  Object.values(d).forEach(p => {
+    p.parents = Array.isArray(p.parents) ? p.parents : [];
+    p.spouse = p.spouse || '';
+    ['last','first','middle','birth','death','note','photo','sex'].forEach(k => p[k] = p[k] || '');
+  });
+  return d;
+}
+
+// Опубликованное древо: файл tree.json рядом со страницей (на GitHub Pages)
+async function loadPublished(){
+  try {
+    const r = await fetch('tree.json?v=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) return null;
+    return normalize(await r.json());
+  } catch { return null; }
+}
+
+function save(markEdited = true){
+  try {
+    localStorage.setItem(KEY, JSON.stringify(P));
+    if (markEdited){ edited = true; localStorage.setItem(KEY + '.edited', '1'); }
+  }
+  catch { toast('Не удалось сохранить в браузере — сохраните древо в файл через меню'); }
+}
+
+/* ================== раскладка ================== */
+function layout(){
+  const ids = Object.keys(P), gen = {};
+  ids.forEach(i => gen[i] = 0);
+  for (let it = 0; it < 60; it++){
+    let ch = false;
+    ids.forEach(i => {
+      const p = P[i]; let g = gen[i];
+      p.parents.forEach(q => { if (P[q]) g = Math.max(g, gen[q] + 1); });
+      if (p.spouse && P[p.spouse]) g = Math.max(g, gen[p.spouse]);
+      if (g !== gen[i]){ gen[i] = g; ch = true; }
+    });
+    if (!ch) break;
+  }
+  const gens = [...new Set(Object.values(gen))].sort((a,b)=>a-b);
+  const pos = {};
+  const center = id => pos[id].x + CW/2;
+  gens.forEach((g, row) => {
+    const mem = ids.filter(i => gen[i] === g), seen = new Set(), units = [];
+    mem.forEach(m => {
+      if (seen.has(m)) return;
+      const u = [m]; seen.add(m);
+      const s = P[m].spouse;
+      if (s && P[s] && gen[s] === g && !seen.has(s)){ u.push(s); seen.add(s); }
+      // кто с родителями в древе — ближе к ним
+      const pk = id => { const ps = P[id].parents.filter(q => pos[q]); return ps.length ? ps.reduce((a,q)=>a+center(q),0)/ps.length : null; };
+      if (u.length === 2){
+        const k0 = pk(u[0]), k1 = pk(u[1]);
+        if ((k0 === null && k1 !== null) || (k0 !== null && k1 !== null && k1 < k0)) u.reverse();
+      }
+      let xs = [];
+      u.forEach(id => P[id].parents.forEach(q => { if (pos[q]) xs.push(center(q)); }));
+      units.push({u, key: xs.length ? xs.reduce((a,b)=>a+b,0)/xs.length : null});
+    });
+    let last = -1e9;
+    units.forEach((un, i) => { un.real = un.key !== null; if (!un.real) un.key = last + 0.001; last = un.key; un.i = i; });
+    units.sort((a,b) => a.key - b.key || a.i - b.i);
+    let cursor = -Infinity;
+    units.forEach(un => {
+      const w = un.u.length*CW + (un.u.length-1)*SG;
+      let x = un.real ? un.key - w/2 : (cursor === -Infinity ? 0 : cursor);
+      if (x < cursor) x = cursor;
+      un.u.forEach((id, k) => pos[id] = {x: x + k*(CW+SG), y: row*ROW});
+      cursor = x + w + GAP;
+    });
+  });
+  return {pos, gen};
+}
+
+function computeLinks(){
+  const L = [];
+  Object.values(P).forEach(p => {
+    const pa = p.parents.filter(q => P[q]);
+    if (pa.length === 2 && P[pa[0]].spouse === pa[1]) L.push({key:'c:'+p.id, type:'couple', a:pa[0], b:pa[1], c:p.id});
+    else pa.forEach(q => L.push({key:'c:'+p.id+':'+q, type:'single', a:q, c:p.id}));
+    if (p.spouse && P[p.spouse] && p.id < p.spouse) L.push({key:'s:'+p.id+':'+p.spouse, type:'spouse', a:p.id, b:p.spouse});
+  });
+  return L;
+}
+
+/* ================== рендер и анимация ================== */
+const stage = $('#stage'), svg = $('#links'), NS = 'http://www.w3.org/2000/svg';
+const cards = {}, cur = {}, linkEls = {};
+let target = {}, links = [], firstRender = true, selected = null;
+
+function yearOf(s){ const m = String(s||'').match(/\d{4}/); return m ? m[0] : ''; }
+function initials(p){ return ((p.first||'')[0]||'') + ((p.last||'')[0]||'') || '?'; }
+function hue(id){ let h=0; for (const c of id) h = (h*31 + c.charCodeAt(0)) % 360; return h; }
+function grad(p){ const h = hue(p.id); return `linear-gradient(135deg,hsl(${h} 55% 45%),hsl(${(h+50)%360} 60% 30%))`; }
+function sexColor(p){ return p.sex === 'm' ? 'var(--m)' : p.sex === 'f' ? 'var(--f)' : 'var(--o)'; }
+function picHTML(p){ return p.photo ? `<img src="${p.photo}" alt="">` : esc(initials(p)); }
+function years(p){
+  const b = yearOf(p.birth), d = yearOf(p.death);
+  if (!b && !d) return '';
+  return d ? `${b||'?'} — ${d}` : `род. ${b}`;
+}
+function fullName(p){ return [p.last, p.first, p.middle].filter(Boolean).join(' ') || 'Без имени'; }
+
+function render(opts = {}){
+  const lay = layout(); target = lay.pos;
+  // новые и обновлённые карточки
+  const order = Object.keys(P).sort((a,b) => target[a].y - target[b].y || target[a].x - target[b].x);
+  let n = 0;
+  order.forEach(id => {
+    const p = P[id];
+    let el = cards[id];
+    if (!el){
+      el = document.createElement('div');
+      el.className = 'card'; el.dataset.id = id;
+      const delay = firstRender ? (0.15 + n*0.09) : 0.05;
+      el.innerHTML = `<div class="card-in" style="--d:${delay}s"><div class="bob" style="--b:${-Math.random()*6}s"><div class="face"></div></div></div>`;
+      el.querySelector('.face').addEventListener('click', () => { if (!dragged) openDetails(id); });
+      stage.appendChild(el); cards[id] = el; n++;
+      const from = opts.spawn && opts.spawn[id] && cur[opts.spawn[id]];
+      cur[id] = from ? {...from} : {...target[id]};
+    }
+    el.querySelector('.face').innerHTML = `
+      <div class="ava" style="--c:${sexColor(p)}"><div class="ring"></div><div class="pic" style="--g:${grad(p)}">${picHTML(p)}</div></div>
+      <div class="nm"><b>${esc(p.last || p.first || 'Без имени')}</b><span>${esc(p.last ? [p.first,p.middle].filter(Boolean).join(' ') : (p.middle||''))}</span></div>
+      <div class="yr">${esc(years(p))}</div>`;
+    el.classList.toggle('sel', id === selected);
+  });
+  // удалённые
+  Object.keys(cards).forEach(id => {
+    if (!P[id]){
+      const el = cards[id]; delete cards[id]; delete cur[id];
+      el.classList.add('leave'); el.style.pointerEvents = 'none';
+      setTimeout(() => el.remove(), 520);
+    }
+  });
+  // линии
+  links = computeLinks();
+  const keep = new Set(links.map(l => l.key));
+  Object.keys(linkEls).forEach(k => { if (!keep.has(k)){ linkEls[k].remove(); delete linkEls[k]; } });
+  links.forEach((l, i) => {
+    if (linkEls[l.key]) return;
+    const g = document.createElementNS(NS, 'g');
+    const d = firstRender ? (0.6 + i*0.08) : 0.35;
+    if (l.type === 'spouse'){
+      g.innerHTML = `<path class="link new" pathLength="1" style="--d:${d}s"/><g class="heart new" style="--d:${d+0.5}s"><path d="M0 5 C-7 0 -9 -5 -5 -8 C-2.5 -9.5 0 -7.5 0 -5.5 C0 -7.5 2.5 -9.5 5 -8 C9 -5 7 0 0 5Z"/></g>`;
+    } else {
+      g.innerHTML = `<path class="link new" pathLength="1" style="--d:${d}s"/><path class="pulse" pathLength="1" style="animation-delay:${-Math.random()*3}s;opacity:0"/>`;
+      setTimeout(() => { const pl = g.querySelector('.pulse'); if (pl) pl.style.opacity = ''; }, (d+1.3)*1000);
+    }
+    svg.appendChild(g); linkEls[l.key] = g;
+  });
+  $('#empty').classList.toggle('on', Object.keys(P).length === 0);
+  startAnim();
+  if (firstRender){ fit(false); firstRender = false; }
+}
+
+function pathFor(l){
+  const A = cur[l.a]; if (!A) return '';
+  if (l.type === 'spouse'){
+    const B = cur[l.b]; if (!B) return '';
+    const [L, R] = A.x < B.x ? [A, B] : [B, A];
+    const y1 = L.y + CH/2, y2 = R.y + CH/2;
+    return `M${L.x+CW} ${y1} L${R.x} ${y2}`;
+  }
+  const C = cur[l.c]; if (!C) return '';
+  let ox, oy;
+  if (l.type === 'couple'){
+    const B = cur[l.b]; if (!B) return '';
+    ox = (A.x + B.x)/2 + CW/2; oy = (A.y + B.y)/2 + CH/2;
+  } else { ox = A.x + CW/2; oy = A.y + CH; }
+  const cx = C.x + CW/2, cy = C.y, my = (Math.max(oy, A.y + CH) + cy)/2;
+  return `M${ox} ${oy} L${ox} ${A.y+CH} C${ox} ${my} ${cx} ${my} ${cx} ${cy}`;
+}
+
+let animating = false;
+function startAnim(){ if (!animating){ animating = true; requestAnimationFrame(tick); } }
+function tick(){
+  let moving = false;
+  Object.keys(cards).forEach(id => {
+    const c = cur[id], t = target[id]; if (!c || !t) return;
+    const dx = t.x - c.x, dy = t.y - c.y;
+    if (Math.abs(dx) > .3 || Math.abs(dy) > .3){ c.x += dx*.14; c.y += dy*.14; moving = true; }
+    else { c.x = t.x; c.y = t.y; }
+    cards[id].style.transform = `translate(${c.x}px,${c.y}px)`;
+  });
+  links.forEach(l => {
+    const g = linkEls[l.key]; if (!g) return;
+    const d = pathFor(l);
+    g.querySelectorAll('path.link,path.pulse').forEach(p => p.setAttribute('d', d));
+    if (l.type === 'spouse'){
+      const A = cur[l.a], B = cur[l.b];
+      if (A && B) g.querySelector('.heart').setAttribute('transform', `translate(${(A.x+B.x)/2+CW/2} ${(A.y+B.y)/2+CH/2})`);
+    }
+  });
+  if (moving) requestAnimationFrame(tick); else animating = false;
+}
+
+/* ================== панорама / зум ================== */
+const vp = $('#vp'), bg = $('#bg');
+let tx = 0, ty = 0, sc = 1, dragged = false;
+const pts = new Map(); let panStart = null, pinch = null, moved = 0;
+function apply(smooth){
+  stage.style.transition = smooth ? 'transform .7s cubic-bezier(.2,1,.3,1)' : 'none';
+  stage.style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+  bg.style.transform = `translate(${tx*.04}px,${ty*.04}px)`;
+}
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+function zoomAt(x, y, ns, smooth){
+  ns = clamp(ns, .2, 2.5);
+  const wx = (x - tx)/sc, wy = (y - ty)/sc;
+  sc = ns; tx = x - wx*sc; ty = y - wy*sc; apply(smooth);
+}
+function fit(smooth = true){
+  const ids = Object.keys(target).filter(id => P[id]);
+  if (!ids.length){ tx = innerWidth/2; ty = innerHeight/2; sc = 1; apply(smooth); return; }
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  ids.forEach(id => { const t = target[id]; x0=Math.min(x0,t.x); y0=Math.min(y0,t.y); x1=Math.max(x1,t.x+CW); y1=Math.max(y1,t.y+CH); });
+  const top = 80, pad = 30, W = innerWidth - pad*2, H = innerHeight - top - pad - 60;
+  sc = clamp(Math.min(W/(x1-x0), H/(y1-y0)), .25, 1.1);
+  tx = innerWidth/2 - ((x0+x1)/2)*sc; ty = top + H/2 + 10 - ((y0+y1)/2)*sc;
+  apply(smooth);
+}
+vp.addEventListener('pointerdown', e => {
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (pts.size === 1){ panStart = {x:e.clientX - tx, y:e.clientY - ty}; moved = 0; dragged = false; }
+  if (pts.size === 2){
+    const [a,b] = [...pts.values()];
+    pinch = {d: Math.hypot(a.x-b.x, a.y-b.y), s: sc, mx:(a.x+b.x)/2, my:(a.y+b.y)/2, tx, ty};
+  }
+  vp.classList.add('grabbing');
+});
+addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const prev = pts.get(e.pointerId);
+  moved += Math.hypot(e.clientX - prev.x, e.clientY - prev.y);
+  pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (moved > 6) dragged = true;
+  if (pts.size === 1 && panStart){ tx = e.clientX - panStart.x; ty = e.clientY - panStart.y; apply(false); }
+  else if (pts.size >= 2 && pinch){
+    const [a,b] = [...pts.values()];
+    const d = Math.hypot(a.x-b.x, a.y-b.y), mx = (a.x+b.x)/2, my = (a.y+b.y)/2;
+    const ns = clamp(pinch.s * d/pinch.d, .2, 2.5);
+    const wx = (pinch.mx - pinch.tx)/pinch.s, wy = (pinch.my - pinch.ty)/pinch.s;
+    sc = ns; tx = mx - wx*sc; ty = my - wy*sc; apply(false);
+  }
+});
+const up = e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 1){ const p = [...pts.values()][0]; panStart = {x:p.x - tx, y:p.y - ty}; }
+  if (!pts.size){ panStart = null; vp.classList.remove('grabbing'); setTimeout(() => dragged = false, 0); }
+};
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+vp.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, sc*Math.exp(-e.deltaY*.0015)); }, {passive:false});
+$('#zin').onclick = () => zoomAt(innerWidth/2, innerHeight/2, sc*1.3, true);
+$('#zout').onclick = () => zoomAt(innerWidth/2, innerHeight/2, sc/1.3, true);
+$('#zfit').onclick = () => fit(true);
+
+/* ================== шторка ================== */
+const ov = $('#ov'), sheet = $('#sheet'), body = $('#sheetBody');
+function openSheet(html){
+  body.innerHTML = html;
+  sheet.classList.remove('on'); void sheet.offsetWidth;
+  ov.classList.add('on'); sheet.classList.add('on'); sheet.scrollTop = 0;
+}
+function closeSheet(){
+  ov.classList.remove('on'); sheet.classList.remove('on');
+  if (selected){ cards[selected]?.classList.remove('sel'); selected = null; }
+}
+ov.onclick = closeSheet;
+addEventListener('keydown', e => { if (e.key === 'Escape'){ closeSheet(); menu.classList.remove('on'); } });
+
+function focusOn(id){
+  const t = target[id]; if (!t) return;
+  const ns = Math.max(sc, .8);
+  sc = ns; tx = innerWidth/2 - (t.x + CW/2)*sc; ty = innerHeight*.3 - (t.y + CH/2)*sc; apply(true);
+}
+
+function openDetails(id){
+  const p = P[id]; if (!p) return;
+  if (selected) cards[selected]?.classList.remove('sel');
+  selected = id; cards[id]?.classList.add('sel');
+  focusOn(id);
+  const rel = [];
+  p.parents.filter(q=>P[q]).forEach(q => rel.push([q, P[q].sex==='f'?'Мать':P[q].sex==='m'?'Отец':'Родитель']));
+  if (p.spouse && P[p.spouse]) rel.push([p.spouse, P[p.spouse].sex==='f'?'Супруга':P[p.spouse].sex==='m'?'Супруг':'Супруг(а)']);
+  Object.values(P).filter(c => c.parents.includes(id)).forEach(c => rel.push([c.id, c.sex==='f'?'Дочь':c.sex==='m'?'Сын':'Ребёнок']));
+  const dates = [p.birth && `Рождение: ${esc(p.birth)}`, p.death && `Смерть: ${esc(p.death)}`].filter(Boolean).join(' · ');
+  const canParent = p.parents.filter(q=>P[q]).length < 2, canSpouse = !(p.spouse && P[p.spouse]);
+  openSheet(`<div class="stag">
+    <div class="ava d-ava" style="--c:${sexColor(p)}"><div class="ring"></div><div class="pic" style="--g:${grad(p)}">${picHTML(p)}</div></div>
+    <div class="d-name">${esc(p.last || '')}</div>
+    <div class="d-sub">${esc([p.first,p.middle].filter(Boolean).join(' ') || (p.last ? '' : 'Без имени'))}</div>
+    ${dates ? `<div class="d-dates">${dates}</div>` : '<div></div>'}
+    ${p.note ? `<div class="d-note">${esc(p.note)}</div>` : '<div></div>'}
+    <div class="d-rel">${rel.map(([rid, t]) => `<span class="chip" data-go="${rid}">${t}: ${esc(P[rid].first || P[rid].last || '—')}</span>`).join('')}</div>
+    <div class="grid2">
+      <button class="btn" data-a="parent" ${canParent?'':'disabled'}>↑ Родитель</button>
+      <button class="btn" data-a="child">↓ Ребёнок</button>
+      <button class="btn" data-a="spouse" ${canSpouse?'':'disabled'}>♥ Супруг(а)</button>
+      <button class="btn" data-a="edit">✎ Изменить</button>
+      <button class="btn danger full" data-a="del">Удалить</button>
+    </div></div>`);
+  body.querySelectorAll('[data-go]').forEach(c => c.onclick = () => openDetails(c.dataset.go));
+  body.querySelectorAll('[data-a]').forEach(b => b.onclick = ev => {
+    ripple(ev, b);
+    const a = b.dataset.a;
+    if (a === 'edit') openForm({id});
+    else if (a === 'del') delPerson(id);
+    else openForm({rel:a, of:id});
+  });
+}
+
+/* ================== форма ================== */
+let formPhoto = '', formSex = '';
+function openForm({id, rel, of} = {}){
+  const p = id ? P[id] : null, base = of ? P[of] : null;
+  formPhoto = p?.photo || '';
+  formSex = p?.sex || '';
+  const prefLast = !p && rel === 'child' && base ? (base.sex === 'm' || !base.spouse ? base.last : (P[base.spouse]?.last || base.last)) : '';
+  const titles = {parent:'Новый родитель', child:'Новый ребёнок', spouse:'Супруг(а)'};
+  const h = p ? 'Редактирование' : (titles[rel] || 'Новый человек');
+  openSheet(`<div class="stag">
+    <div class="h3">${h}${base ? `<div style="font-size:14px;font-family:Manrope;color:var(--mute);margin-top:2px">для: ${esc(fullName(base))}</div>` : ''}</div>
+    <div class="f-photo" id="fPh"><div class="pic" id="fPic">${formPhoto ? `<img src="${formPhoto}">` : 'Фото'}</div>
+      <div class="cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div></div>
+    <div><button class="rmph" id="rmPh" style="${formPhoto?'':'visibility:hidden'}">убрать фото</button></div>
+    <div>
+      <label class="fl"><span>Фамилия</span><input class="inp" id="fLast" value="${esc(p?.last ?? prefLast)}" autocomplete="off"></label>
+      <div class="row2">
+        <label class="fl"><span>Имя</span><input class="inp" id="fFirst" value="${esc(p?.first||'')}" autocomplete="off"></label>
+        <label class="fl"><span>Отчество</span><input class="inp" id="fMid" value="${esc(p?.middle||'')}" autocomplete="off"></label>
+      </div>
+    </div>
+    <div><label class="fl"><span>Пол</span><div class="seg" id="fSex">
+      <button data-v="m" class="${formSex==='m'?'on':''}">Мужской</button><button data-v="f" class="${formSex==='f'?'on':''}">Женский</button></div></label></div>
+    <div class="row2">
+      <label class="fl"><span>Дата рождения</span><input class="inp" id="fBirth" placeholder="1950 или 12.03.1950" value="${esc(p?.birth||'')}"></label>
+      <label class="fl"><span>Дата смерти</span><input class="inp" id="fDeath" placeholder="если есть" value="${esc(p?.death||'')}"></label>
+    </div>
+    <div><label class="fl"><span>Заметка</span><textarea class="inp" id="fNote" placeholder="Место рождения, профессия, история…">${esc(p?.note||'')}</textarea></label></div>
+    <div class="grid2"><button class="btn" id="fCancel">Отмена</button><button class="btn gold" id="fSave">Сохранить</button></div>
+  </div>`);
+  $('#fPh').onclick = () => $('#photoFile').click();
+  $('#rmPh').onclick = () => { formPhoto = ''; $('#fPic').innerHTML = 'Фото'; $('#rmPh').style.visibility = 'hidden'; };
+  $('#fSex').querySelectorAll('button').forEach(b => b.onclick = e => {
+    e.preventDefault(); formSex = formSex === b.dataset.v ? '' : b.dataset.v;
+    $('#fSex').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === formSex));
+  });
+  $('#fCancel').onclick = () => id ? openDetails(id) : (of ? openDetails(of) : closeSheet());
+  $('#fSave').onclick = e => { ripple(e, e.currentTarget); saveForm({id, rel, of}); };
+}
+
+$('#photoFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    formPhoto = await readPhoto(f);
+    const pic = $('#fPic'); if (pic){
+      pic.innerHTML = `<img src="${formPhoto}" style="animation:cardIn .7s var(--spring)">`;
+      $('#rmPh').style.visibility = 'visible';
+    }
+  } catch { toast('Не удалось открыть изображение'); }
+};
+function readPhoto(file){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onerror = rej;
+    r.onload = () => {
+      const img = new Image();
+      img.onerror = rej;
+      img.onload = () => {
+        const S = 360, m = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = S;
+        c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, S, S);
+        res(c.toDataURL('image/jpeg', .85));
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+function saveForm({id, rel, of}){
+  const v = s => $(s).value.trim();
+  const data = {last:v('#fLast'), first:v('#fFirst'), middle:v('#fMid'), birth:v('#fBirth'), death:v('#fDeath'), note:v('#fNote'), sex:formSex, photo:formPhoto};
+  if (!data.last && !data.first){ toast('Укажите хотя бы имя или фамилию'); $('#fFirst').focus(); return; }
+  if (id){ Object.assign(P[id], data); save(); render(); openDetails(id); toast('Сохранено'); return; }
+  const np = {id: uid(), parents: [], spouse: '', ...data};
+  P[np.id] = np;
+  if (rel === 'parent'){
+    const ch = P[of], other = ch.parents.find(q => P[q]);
+    ch.parents = ch.parents.filter(q => P[q]).concat(np.id);
+    if (other && !(P[other].spouse && P[P[other].spouse])){ P[other].spouse = np.id; np.spouse = other; }
+  } else if (rel === 'child'){
+    np.parents = [of, P[of].spouse].filter(q => q && P[q]);
+  } else if (rel === 'spouse'){
+    P[of].spouse = np.id; np.spouse = of;
+    Object.values(P).forEach(c => { const ps = c.parents.filter(q=>P[q]); if (ps.length === 1 && ps[0] === of) c.parents = [of, np.id]; });
+  }
+  save(); render(of ? {spawn:{[np.id]: of}} : {});
+  closeSheet();
+  setTimeout(() => { focusOn(np.id); burst(np.id); }, 350);
+  toast(`${np.first || np.last} добавлен(а) в древо`);
+}
+
+function askConfirm(title, text, okLabel, onOk, onCancel){
+  openSheet(`<div class="stag">
+    <div style="width:64px;height:64px;margin:6px auto 12px;border-radius:50%;display:grid;place-items:center;font-size:28px;
+      background:rgba(255,120,120,.12);border:1px solid rgba(255,120,120,.35);animation:beat 1.6s ease-in-out infinite">⚠️</div>
+    <div class="h3" style="margin-bottom:6px">${esc(title)}</div>
+    <div style="text-align:center;color:var(--mute);font-size:14px;line-height:1.5">${esc(text)}</div>
+    <div class="grid2"><button class="btn" id="cNo">Отмена</button><button class="btn danger" id="cYes" style="background:rgba(255,90,90,.18)">${esc(okLabel)}</button></div>
+  </div>`);
+  $('#cNo').onclick = () => onCancel ? onCancel() : closeSheet();
+  $('#cYes').onclick = () => onOk();
+}
+
+function delPerson(id){
+  const p = P[id];
+  askConfirm('Удалить человека?', `«${fullName(p)}» будет удалён(а) из древа вместе со связями.`, 'Удалить',
+    () => doDelete(id), () => openDetails(id));
+}
+function doDelete(id){
+  if (!P[id]) return;
+  delete P[id];
+  Object.values(P).forEach(o => { o.parents = o.parents.filter(q => q !== id); if (o.spouse === id) o.spouse = ''; });
+  save(); closeSheet(); render(); toast('Удалено');
+}
+
+/* ================== меню ================== */
+const menu = $('#menu');
+$('#menuBtn').onclick = e => { ripple(e, e.currentTarget); menu.classList.toggle('on'); };
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu,#menuBtn')) menu.classList.remove('on'); });
+menu.querySelectorAll('button').forEach(b => b.onclick = () => {
+  menu.classList.remove('on');
+  const a = b.dataset.act;
+  if (a === 'export'){
+    const blob = new Blob([JSON.stringify(P, null, 1)], {type:'application/json'});
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob); link.download = 'tree.json';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    toast('tree.json сохранён — загрузите его в репозиторий, чтобы обновить сайт');
+  }
+  if (a === 'published'){
+    loadPublished().then(pub => {
+      if (!pub){ toast('Опубликованное древо не найдено — откройте страницу по ссылке GitHub Pages'); return; }
+      askConfirm('Загрузить древо с сайта?', 'Ваши локальные изменения в этом браузере заменятся опубликованной версией.', 'Загрузить', () => {
+        closeSheet();
+        try { localStorage.removeItem(KEY); localStorage.removeItem(KEY + '.edited'); } catch {}
+        edited = false; replaceAll(pub, false);
+      });
+    });
+  }
+  if (a === 'import') $('#importFile').click();
+  if (a === 'demo'){
+    if (!Object.keys(P).length) replaceAll(demo());
+    else askConfirm('Показать пример?', 'Текущее древо будет заменено примером. Сначала можно сохранить его в файл.', 'Заменить', () => { closeSheet(); replaceAll(demo()); });
+  }
+  if (a === 'clear'){
+    askConfirm('Очистить древо?', 'Все люди и фото будут удалены. Сначала можно сохранить древо в файл.', 'Очистить', () => { closeSheet(); replaceAll({}); });
+  }
+});
+$('#importFile').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      replaceAll(normalize(JSON.parse(r.result))); toast('Древо загружено');
+    } catch { toast('Файл не похож на сохранённое древо'); }
+  };
+  r.readAsText(f);
+};
+function replaceAll(data, markEdited = true){
+  P = {}; render(); // анимация ухода
+  setTimeout(() => { P = data; if (markEdited) save(); firstRender = true; render(); }, 550);
+}
+
+$('#addBtn').onclick = e => { ripple(e, e.currentTarget); openForm(); };
+$('#emptyAdd').onclick = () => openForm();
+
+/* ================== микро-эффекты ================== */
+function ripple(e, el){
+  const r = el.getBoundingClientRect(), s = Math.max(r.width, r.height);
+  const d = document.createElement('span'); d.className = 'ripple';
+  d.style.cssText = `width:${s}px;height:${s}px;left:${(e.clientX||r.left+r.width/2)-r.left-s/2}px;top:${(e.clientY||r.top+r.height/2)-r.top-s/2}px`;
+  el.appendChild(d); setTimeout(() => d.remove(), 650);
+}
+let tt;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+
+// искры вокруг новой карточки
+function burst(id){
+  const c = cur[id]; if (!c) return;
+  const cx = tx + (c.x + CW/2)*sc, cy = ty + (c.y + 60)*sc;
+  for (let i = 0; i < 22; i++) sparks.push({x:cx, y:cy, vx:(Math.random()-.5)*7, vy:(Math.random()-.8)*7, life:1, r:1.5+Math.random()*2.5, spark:true});
+}
+
+// золотая пыль на фоне
+const cv = $('#dust'), cx2 = cv.getContext('2d'); let sparks = [], dust = [];
+function resize(){ cv.width = innerWidth*devicePixelRatio; cv.height = innerHeight*devicePixelRatio; cx2.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0); }
+resize(); addEventListener('resize', resize);
+for (let i = 0; i < 45; i++) dust.push({x:Math.random()*innerWidth, y:Math.random()*innerHeight, r:Math.random()*1.6+.3, s:Math.random()*.35+.08, a:Math.random()*Math.PI*2});
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function loop(){
+  cx2.clearRect(0, 0, innerWidth, innerHeight);
+  dust.forEach(d => {
+    if (!reduce){ d.y -= d.s; d.a += .01; d.x += Math.sin(d.a)*.25; }
+    if (d.y < -5){ d.y = innerHeight + 5; d.x = Math.random()*innerWidth; }
+    cx2.globalAlpha = .35 + Math.sin(d.a*2)*.25;
+    cx2.fillStyle = '#e8c27a'; cx2.beginPath(); cx2.arc(d.x, d.y, d.r, 0, 7); cx2.fill();
+  });
+  sparks = sparks.filter(s => s.life > 0);
+  sparks.forEach(s => {
+    s.x += s.vx; s.y += s.vy; s.vy += .15; s.life -= .022;
+    cx2.globalAlpha = Math.max(s.life, 0); cx2.fillStyle = '#f5dfae';
+    cx2.shadowColor = '#e8c27a'; cx2.shadowBlur = 10;
+    cx2.beginPath(); cx2.arc(s.x, s.y, s.r, 0, 7); cx2.fill(); cx2.shadowBlur = 0;
+  });
+  cx2.globalAlpha = 1;
+  requestAnimationFrame(loop);
+})();
+
+// буквы заголовка
+const ttl = $('#title');
+ttl.innerHTML = [...ttl.textContent].map((ch, i) => `<span style="--d:${i*.05}s">${ch === ' ' ? '&nbsp;' : ch}</span>`).join('');
+
+addEventListener('resize', () => fit(true));
+
+// Старт: если в этом браузере ничего не меняли — показываем опубликованное древо (свежая версия с сайта)
+(async () => {
+  const pub = await loadPublished();
+  P = (!edited && pub) ? pub : (local || pub || demo());
+  render();
+})();
+})();
+</script>
+</body>
+</html>
