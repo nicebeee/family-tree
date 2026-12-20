@@ -277,7 +277,7 @@ const demo = () => ({
 // Пароль редактирования хранится только в виде хэша SHA-256
 const EDIT_HASH = '83bcf02d17a725ad5e3f9c783b33d149f9d5950a31727a07bdc6fdd242bc661d';
 let canEdit = false;
-try { canEdit = localStorage.getItem(KEY + '.unlock') === EDIT_HASH; } catch {}
+try { const u = localStorage.getItem(KEY + '.unlock'); canEdit = u === '1' || u === EDIT_HASH; } catch {}
 function applyMode(){ document.body.classList.toggle('edit', canEdit); }
 applyMode();
 async function sha256(s){
@@ -316,7 +316,10 @@ function save(markEdited = true){
     localStorage.setItem(KEY, JSON.stringify(P));
     if (markEdited){ edited = true; localStorage.setItem(KEY + '.edited', '1'); }
   }
-  catch { toast('Не удалось сохранить в браузере — сохраните древо в файл через меню'); }
+  catch {
+    if (ghToken) { if (!save.warned){ save.warned = true; toast('Память браузера заполнена фото — древо сохраняется на GitHub'); } }
+    else toast('Память браузера заполнена — включите автосохранение (значок облака)');
+  }
   if (markEdited) schedulePublish();
 }
 
@@ -349,11 +352,53 @@ function gh(method, url, body, token = ghToken){
     body: body ? JSON.stringify(body) : undefined
   });
 }
-async function getSha(){
-  const r = await gh('GET', '/contents/' + GH.path + '?ref=' + GH.branch + '&t=' + Date.now());
+async function getSha(path = GH.path){
+  const r = await gh('GET', '/contents/' + path + '?ref=' + GH.branch + '&t=' + Date.now());
   if (r.status === 404) return null;
   if (!r.ok) throw r;
   return (await r.json()).sha;
+}
+async function putFile(path, text, message){
+  for (let attempt = 0; ; attempt++){
+    const sha = await getSha(path);
+    const r = await gh('PUT', '/contents/' + path, {message, content: b64(text), branch: GH.branch, ...(sha ? {sha} : {})});
+    if (r.ok) return;
+    if ((r.status === 409 || r.status === 422) && attempt === 0) continue;
+    throw r;
+  }
+}
+
+/* ---- ключ, зашифрованный секретным словом (secret.json в репозитории) ---- */
+let secret = null; // содержимое secret.json, если оно есть
+const bytesToB64 = u => { let s = ''; u.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+const b64ToBytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function deriveKey(word, salt, iter){
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']);
+}
+async function encryptToken(word, token){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 600000;
+  const key = await deriveKey(word, salt, iter);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM', iv}, key, new TextEncoder().encode(token)));
+  return {v:1, kdf:'PBKDF2-SHA256', iter, salt:bytesToB64(salt), iv:bytesToB64(iv), data:bytesToB64(ct)};
+}
+async function decryptToken(word, sec){
+  const key = await deriveKey(word, b64ToBytes(sec.salt), sec.iter);
+  const pt = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64ToBytes(sec.iv)}, key, b64ToBytes(sec.data));
+  return new TextDecoder().decode(pt); // неверное слово -> исключение
+}
+async function loadSecret(){
+  const urls = ['secret.json?v=' + Date.now(), 'https://raw.githubusercontent.com/' + GH.repo + '/' + GH.branch + '/secret.json?v=' + Date.now()];
+  for (const u of urls){
+    try { const r = await fetch(u, {cache:'no-store'}); if (r.ok){ const j = await r.json(); if (j && j.data) return j; } } catch {}
+  }
+  return null;
+}
+function acceptToken(tok){
+  ghToken = tok;
+  try { localStorage.setItem(KEY + '.gh', tok); } catch {}
+  cloudIdle();
+  if (edited) publish(); // отправить то, что уже наработано на этом устройстве
 }
 function ghError(e){
   const st = e && e.status;
@@ -368,16 +413,8 @@ async function publish(){
   if (publishing){ again = true; return; }
   publishing = true; setCloud('saving', 'Сохраняю на GitHub…');
   try {
-    for (let attempt = 0; ; attempt++){
-      const sha = await getSha();
-      const r = await gh('PUT', '/contents/' + GH.path, {
-        message: 'Автосохранение древа ' + new Date().toLocaleString('ru-RU'),
-        content: b64(JSON.stringify(P, null, 1)), branch: GH.branch, ...(sha ? {sha} : {})
-      });
-      if (r.ok){ lastOk = Date.now(); cloudIdle(); break; }
-      if ((r.status === 409 || r.status === 422) && attempt === 0) continue; // файл успел измениться — берём свежую версию
-      throw r;
-    }
+    await putFile(GH.path, JSON.stringify(P, null, 1), 'Автосохранение древа ' + new Date().toLocaleString('ru-RU'));
+    lastOk = Date.now(); cloudIdle();
   } catch (e) {
     setCloud('err', ghError(e)); toast(ghError(e));
     if (!(e && e.status)) setTimeout(schedulePublish, 15000);
@@ -389,6 +426,32 @@ async function publish(){
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pubTimer) publish(); });
 addEventListener('beforeunload', e => { if (pubTimer || publishing){ e.preventDefault(); e.returnValue = ''; } });
 
+function openSecretSetup(){
+  openSheet(`<div class="stag">
+    <div class="lock-ic">🔑</div>
+    <div class="h3" style="margin-bottom:4px">Секретное слово</div>
+    <div class="cstat" style="line-height:1.5">Оно заменит пароль: на любом устройстве вводите его — и можно редактировать, а изменения сами сохраняются на GitHub. Ключ GitHub будет храниться в репозитории в зашифрованном виде.</div>
+    <div><input class="inp" id="s1" type="password" placeholder="Новое секретное слово" autocomplete="new-password" style="margin-top:14px"></div>
+    <div><input class="inp" id="s2" type="password" placeholder="Повторите" autocomplete="new-password" style="margin-top:8px"></div>
+    <div class="cstat" style="font-size:12px;margin-top:8px">Не короче 8 символов. Лучше фраза из нескольких слов, например «бабушкин сад 1974».</div>
+    <div class="grid2"><button class="btn" id="sNo">Отмена</button><button class="btn gold" id="sYes">Сохранить</button></div>
+  </div>`);
+  $('#sNo').onclick = openCloud;
+  $('#sYes').onclick = async () => {
+    const a = $('#s1').value, b = $('#s2').value, btn = $('#sYes');
+    if (a.length < 8){ toast('Секретное слово — не короче 8 символов'); return; }
+    if (a !== b){ toast('Слова не совпадают'); $('#s2').value = ''; return; }
+    if (await sha256(a) === EDIT_HASH){ toast('Придумайте новое слово — старый пароль виден в коде сайта'); return; }
+    btn.textContent = 'Сохраняю…'; btn.disabled = true;
+    try {
+      const sec = await encryptToken(a, ghToken);
+      await putFile('secret.json', JSON.stringify(sec, null, 1), 'Секретное слово для редактирования');
+      secret = sec; closeSheet();
+      toast('Готово. Через 1–2 минуты секретное слово заработает на всех устройствах');
+    } catch (e) { btn.textContent = 'Сохранить'; btn.disabled = false; toast(ghError(e)); }
+  };
+}
+
 function openCloud(){
   if (ghToken){
     openSheet(`<div class="stag">
@@ -396,13 +459,33 @@ function openCloud(){
       <div class="h3" style="margin-bottom:4px">Автосохранение включено</div>
       <div class="cstat">${lastOk ? 'Последнее сохранение: ' + new Date(lastOk).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : 'Каждое изменение уходит на GitHub через 3 секунды'}</div>
       <div style="text-align:center;color:var(--mute);font-size:13px;line-height:1.5;margin-top:10px">Родственники увидят изменения примерно через 1–2 минуты — столько GitHub обновляет сайт.</div>
-      <div class="grid2"><button class="btn danger" id="clOff">Отключить</button><button class="btn gold" id="clNow">Сохранить сейчас</button></div>
+      <div class="grid2"><button class="btn danger" id="clOff">Отключить</button><button class="btn gold" id="clNow">Сохранить сейчас</button>
+        <button class="btn full" id="clSecret">🔑 ${secret ? 'Сменить секретное слово' : 'Секретное слово для всех устройств'}</button></div>
     </div>`);
+    $('#clSecret').onclick = openSecretSetup;
     $('#clNow').onclick = () => { closeSheet(); publish(); };
     $('#clOff').onclick = () => {
       ghToken = ''; try { localStorage.removeItem(KEY + '.gh'); } catch {}
-      cloudIdle(); closeSheet(); toast('Автосохранение отключено, ключ удалён из этого браузера');
+      cloudIdle(); closeSheet(); toast('Автосохранение отключено на этом устройстве');
     };
+    return;
+  }
+  if (secret){ // ключ уже лежит в репозитории под секретным словом
+    openSheet(`<div class="stag">
+      <div class="lock-ic">🔑</div>
+      <div class="h3" style="margin-bottom:4px">Включить автосохранение</div>
+      <div class="cstat">Введите секретное слово — и изменения с этого устройства будут сохраняться на GitHub</div>
+      <div><input class="inp" id="sw" type="password" placeholder="Секретное слово" autocomplete="current-password" style="margin-top:16px;text-align:center"></div>
+      <div class="grid2"><button class="btn" id="swNo">Отмена</button><button class="btn gold" id="swYes">Включить</button></div>
+    </div>`);
+    const inp = $('#sw'); setTimeout(() => inp.focus(), 350);
+    const go = async () => {
+      const btn = $('#swYes'); btn.textContent = 'Проверяю…'; btn.disabled = true;
+      try { const tok = await decryptToken(inp.value, secret); closeSheet(); acceptToken(tok); toast('Автосохранение включено'); }
+      catch { btn.textContent = 'Включить'; btn.disabled = false; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); inp.value = ''; toast('Неверное секретное слово'); }
+    };
+    $('#swYes').onclick = go; inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    $('#swNo').onclick = closeSheet;
     return;
   }
   openSheet(`<div class="stag">
@@ -970,10 +1053,10 @@ function readPhoto(file){
       const img = new Image();
       img.onerror = rej;
       img.onload = () => {
-        const S = 360, m = Math.min(img.width, img.height), c = document.createElement('canvas');
+        const S = 300, m = Math.min(img.width, img.height), c = document.createElement('canvas');
         c.width = c.height = S;
         c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, S, S);
-        res(c.toDataURL('image/jpeg', .85));
+        res(c.toDataURL('image/jpeg', .8));
       };
       img.src = r.result;
     };
@@ -1040,6 +1123,7 @@ menu.querySelectorAll('button').forEach(b => b.onclick = () => {
     if (pubTimer) publish(); // отправить несохранённое
     canEdit = false; applyMode();
     try { localStorage.removeItem(KEY + '.unlock'); } catch {}
+    if (secret){ setTimeout(() => { ghToken = ''; try { localStorage.removeItem(KEY + '.gh'); } catch {} cloudIdle(); }, 8000); }
     loadPublished().then(pub => { if (pub) replaceAll(pub, false); });
     toast('Режим просмотра. Ваши правки остались в этом браузере');
     return;
@@ -1091,23 +1175,34 @@ function openUnlock(){
   openSheet(`<div class="stag">
     <div class="lock-ic" id="lockIc">🔒</div>
     <div class="h3" style="margin-bottom:6px">Режим редактирования</div>
-    <div style="text-align:center;color:var(--mute);font-size:14px">Введите пароль, чтобы добавлять, менять и удалять людей</div>
-    <div><input class="inp" id="pw" type="password" placeholder="Пароль" autocomplete="current-password" style="margin-top:16px;text-align:center"></div>
+    <div class="cstat">Введите секретное слово, чтобы добавлять, менять и удалять людей</div>
+    <div><input class="inp" id="pw" type="password" placeholder="Секретное слово" autocomplete="current-password" style="margin-top:16px;text-align:center"></div>
     <div class="grid2"><button class="btn" id="pwNo">Отмена</button><button class="btn gold" id="pwYes">Войти</button></div>
   </div>`);
   const inp = $('#pw');
   setTimeout(() => inp.focus(), 400);
   const go = async () => {
-    let h = '';
-    try { h = await sha256(inp.value); } catch { toast('Браузер не поддерживает проверку пароля — откройте сайт по https'); return; }
-    if (h !== EDIT_HASH){
+    const btn = $('#pwYes'); btn.textContent = 'Проверяю…'; btn.disabled = true;
+    const fail = () => {
+      btn.textContent = 'Войти'; btn.disabled = false;
       inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
-      inp.value = ''; toast('Неверный пароль'); return;
-    }
+      inp.value = ''; toast('Неверное секретное слово');
+    };
+    let tok = null;
+    try {
+      if (!secret) secret = await loadSecret();
+      if (secret){
+        try { tok = await decryptToken(inp.value, secret); } catch { return fail(); }
+      } else if (await sha256(inp.value) !== EDIT_HASH) return fail();
+    } catch { btn.textContent = 'Войти'; btn.disabled = false; toast('Браузер не поддерживает проверку — откройте сайт по https'); return; }
     canEdit = true;
-    try { localStorage.setItem(KEY + '.unlock', EDIT_HASH); } catch {}
-    const ic = $('#lockIc'); ic.textContent = '🔓'; ic.classList.add('unlocked');
-    setTimeout(() => { closeSheet(); applyMode(); toast('Редактирование включено'); }, 650);
+    try { localStorage.setItem(KEY + '.unlock', '1'); } catch {}
+    $('#lockIc').textContent = '🔓';
+    setTimeout(() => {
+      closeSheet(); applyMode();
+      if (tok){ acceptToken(tok); toast('Редактирование и автосохранение включены'); }
+      else toast('Редактирование включено');
+    }, 300);
   };
   $('#pwYes').onclick = go;
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
@@ -1134,6 +1229,8 @@ addEventListener('resize', () => fit(true));
   if (!canEdit) P = pub || local || demo();
   else P = (!edited && pub) ? pub : (local || pub || demo());
   render();
+  secret = await loadSecret();
+  if (canEdit && !ghToken && secret) setTimeout(() => toast('Нажмите на облако и введите секретное слово, чтобы изменения сохранялись'), 1200);
 })();
 })();
 </script>
