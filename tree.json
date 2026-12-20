@@ -155,7 +155,9 @@
  },
  "pz5m38me": {
   "id": "pz5m38me",
-  "parents": [],
+  "parents": [
+   "pafhzhkb"
+  ],
   "spouse": "p577r1kd",
   "last": "Косаченко",
   "first": "Иван",
@@ -416,6 +418,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pafhzhkb": {
+  "id": "pafhzhkb",
+  "parents": [],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Никита",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
