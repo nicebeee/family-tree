@@ -51,7 +51,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .gen-rule{stroke:var(--ink);stroke-width:1}
 
 /* ---------- люди ---------- */
-.card{position:absolute;left:0;top:0;width:150px;height:184px}
+.card{position:absolute;left:0;top:0;width:150px;height:200px}
 .card-in{width:100%;height:100%;animation:fade .4s var(--ease) both;animation-delay:var(--d,0s)}
 @keyframes fade{from{opacity:0}}
 .card.leave .card-in{animation:fadeOut .25s forwards}
@@ -75,6 +75,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .plate i{display:inline-block;margin-top:5px;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);
   border-top:1px solid var(--ink);padding-top:3px}
 .plate i:empty{display:none}
+.plate .sib{display:block;margin-top:4px;font-size:11.5px;font-weight:500;color:var(--cobalt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- зум ---------- */
 .viewsw{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:20;display:flex;background:var(--paper);border:1px solid var(--ink)}
@@ -258,7 +259,7 @@ body.edit .badge{display:inline-flex}
 (() => {
 /* ================== данные ================== */
 const KEY = 'familyTree.v1';
-const CW = 150, CH = 184, SG = 44, GAP = 50, ROW = 290;
+const CW = 150, CH = 200, SG = 44, GAP = 50, ROW = 290;
 const $ = s => document.querySelector(s);
 const uid = () => 'p' + Math.random().toString(36).slice(2, 9);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -693,6 +694,17 @@ function years(p){
   if (!b && !d) return '';
   return d ? `${b || '?'}–${d}` : `род. ${b}`;
 }
+const plural = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return n + ' ' + (m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many); };
+function siblingsOf(id){
+  const ps = P[id].parents.filter(q => P[q]);
+  return Object.values(P).filter(x => x.id !== id && ps.some(q => x.parents.includes(q)));
+}
+function siblingsText(id){
+  const sb = siblingsOf(id); if (!sb.length) return '';
+  const b = sb.filter(x => x.sex === 'm').length, s2 = sb.filter(x => x.sex === 'f').length, u = sb.length - b - s2;
+  if (u) return plural(sb.length, 'брат или сестра', 'брата или сестры', 'братьев и сестёр'); // пол указан не у всех
+  return [b && plural(b, 'брат', 'брата', 'братьев'), s2 && plural(s2, 'сестра', 'сестры', 'сестёр')].filter(Boolean).join(', ');
+}
 function fullName(p){ return [p.last, p.first, p.middle].filter(Boolean).join(' ') || 'Без имени'; }
 
 /* ================== вид «Древо предков» ================== */
@@ -775,7 +787,7 @@ function render(opts = {}){
     }
     el.querySelector('.face').innerHTML = `
       <div class="ava"><div class="pic" style="--g:${grad(p)}">${picHTML(p)}</div></div>
-      <div class="plate"><b>${esc(p.first || p.last || 'Без имени')}</b><span>${esc(p.first ? p.last : '') || '&nbsp;'}</span><span>${esc(p.middle) || '&nbsp;'}</span><i>${esc(years(p))}</i></div>`;
+      <div class="plate"><b>${esc(p.first || p.last || 'Без имени')}</b><span>${esc(p.first ? p.last : '') || '&nbsp;'}</span><span>${esc(p.middle) || '&nbsp;'}</span><i>${esc(years(p))}</i>${view === 'ped' && siblingsText(id) ? `<small class="sib" title="Братья и сёстры — в карточке человека">${siblingsText(id)}</small>` : ''}</div>`;
     el.classList.toggle('sel', id === selected);
   });
   // удалённые
