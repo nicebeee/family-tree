@@ -79,7 +79,8 @@
  "pvrpndwl": {
   "id": "pvrpndwl",
   "parents": [
-   "p4vr0ki8"
+   "p4vr0ki8",
+   "plnj5r4o"
   ],
   "spouse": "p5c9um17",
   "last": "Павлова",
@@ -364,7 +365,7 @@
  "p4vr0ki8": {
   "id": "p4vr0ki8",
   "parents": [],
-  "spouse": "",
+  "spouse": "plnj5r4o",
   "last": "Тамазлыкарь",
   "first": "Ирина",
   "middle": "Михайловна",
@@ -372,6 +373,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "plnj5r4o": {
+  "id": "plnj5r4o",
+  "parents": [],
+  "spouse": "p4vr0ki8",
+  "last": "Тамазлыкарь",
+  "first": "Тудор",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
