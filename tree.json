@@ -1,105 +1,318 @@
 {
- "a1": {
-  "id": "a1",
-  "last": "Иванов",
-  "first": "Пётр",
-  "middle": "Сергеевич",
-  "sex": "m",
-  "birth": "1938",
-  "death": "2009",
-  "parents": [],
-  "spouse": "a2",
-  "photo": "",
-  "note": ""
- },
- "a2": {
-  "id": "a2",
-  "last": "Иванова",
-  "first": "Анна",
-  "middle": "Михайловна",
-  "sex": "f",
-  "birth": "1941",
-  "death": "",
-  "parents": [],
-  "spouse": "a1",
-  "photo": "",
-  "note": ""
- },
- "b1": {
-  "id": "b1",
-  "last": "Иванов",
-  "first": "Николай",
-  "middle": "Петрович",
-  "sex": "m",
-  "birth": "1965",
-  "death": "",
+ "pf76onif": {
+  "id": "pf76onif",
   "parents": [
-   "a1",
-   "a2"
+   "pxz71isu",
+   "pd936hrn"
   ],
-  "spouse": "b2",
-  "photo": "",
-  "note": ""
- },
- "b2": {
-  "id": "b2",
-  "last": "Иванова",
-  "first": "Елена",
-  "middle": "Викторовна",
-  "sex": "f",
-  "birth": "1967",
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Анастасия",
+  "middle": "Сергеевна",
+  "birth": "13.04.2026",
   "death": "",
-  "parents": [],
-  "spouse": "b1",
-  "photo": "",
-  "note": ""
+  "note": "г. Тирасполь",
+  "sex": "f",
+  "photo": ""
  },
- "b3": {
-  "id": "b3",
-  "last": "Смирнова",
+ "pxz71isu": {
+  "id": "pxz71isu",
+  "parents": [
+   "px3xosgp",
+   "pcgazc22"
+  ],
+  "spouse": "pd936hrn",
+  "last": "Косаченко",
+  "first": "Сергей",
+  "middle": "Юрьевич",
+  "birth": "3.02.1994",
+  "death": "",
+  "note": "г. Григориополь",
+  "sex": "m",
+  "photo": ""
+ },
+ "pd936hrn": {
+  "id": "pd936hrn",
+  "parents": [
+   "pvrpndwl",
+   "p5c9um17"
+  ],
+  "spouse": "pxz71isu",
+  "last": "Павлова",
+  "first": "Тамара",
+  "middle": "Сергеевна",
+  "birth": "31.08.1997",
+  "death": "",
+  "note": "с. Ташлык",
+  "sex": "f",
+  "photo": ""
+ },
+ "px3xosgp": {
+  "id": "px3xosgp",
+  "parents": [
+   "pz5m38me",
+   "p577r1kd"
+  ],
+  "spouse": "pcgazc22",
+  "last": "Косаченко",
+  "first": "Валентина",
+  "middle": "Ивановна",
+  "birth": "15.12.1962",
+  "death": "",
+  "note": "г. Григориополь",
+  "sex": "f",
+  "photo": ""
+ },
+ "pcgazc22": {
+  "id": "pcgazc22",
+  "parents": [],
+  "spouse": "px3xosgp",
+  "last": "Гаврилашенко",
+  "first": "Юрий",
+  "middle": "Михайлович",
+  "birth": "13.08.1961",
+  "death": "",
+  "note": "г. Григориополь",
+  "sex": "m",
+  "photo": ""
+ },
+ "pvrpndwl": {
+  "id": "pvrpndwl",
+  "parents": [],
+  "spouse": "p5c9um17",
+  "last": "Павлова",
+  "first": "Виолетта",
+  "middle": "Федоровна",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "p5c9um17": {
+  "id": "p5c9um17",
+  "parents": [],
+  "spouse": "pvrpndwl",
+  "last": "Павлов",
+  "first": "Сергей",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "ptjopzgf": {
+  "id": "ptjopzgf",
+  "parents": [
+   "pcgazc22",
+   "px3xosgp"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Иван",
+  "middle": "Юрьевич",
+  "birth": "2.05.1995",
+  "death": "",
+  "note": "г. Григориополь",
+  "sex": "m",
+  "photo": ""
+ },
+ "p1om680m": {
+  "id": "p1om680m",
+  "parents": [
+   "pcgazc22",
+   "px3xosgp"
+  ],
+  "spouse": "paxbkwnq",
+  "last": "Косаченко",
+  "first": "Александра",
+  "middle": "Юрьевна",
+  "birth": "13.10.1991",
+  "death": "",
+  "note": "г. Григориополь",
+  "sex": "f",
+  "photo": ""
+ },
+ "paxbkwnq": {
+  "id": "paxbkwnq",
+  "parents": [],
+  "spouse": "p1om680m",
+  "last": "Валиулин",
+  "first": "Эмиль",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "pz5m38me": {
+  "id": "pz5m38me",
+  "parents": [],
+  "spouse": "p577r1kd",
+  "last": "Косаченко",
+  "first": "Иван",
+  "middle": "Никитович",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "p577r1kd": {
+  "id": "p577r1kd",
+  "parents": [],
+  "spouse": "pz5m38me",
+  "last": "Косаченко",
+  "first": "Александра",
+  "middle": "Кондратьевна",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "p4n5pzbc": {
+  "id": "p4n5pzbc",
+  "parents": [
+   "p1om680m",
+   "paxbkwnq"
+  ],
+  "spouse": "",
+  "last": "Валиулина",
+  "first": "Амелия",
+  "middle": "Эмильевна",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "p79p9lnq": {
+  "id": "p79p9lnq",
+  "parents": [
+   "p1om680m",
+   "paxbkwnq"
+  ],
+  "spouse": "",
+  "last": "Валиулин",
+  "first": "Камиль",
+  "middle": "Эмильевич",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "p7s7jjal": {
+  "id": "p7s7jjal",
+  "parents": [
+   "p577r1kd",
+   "pz5m38me"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Василий",
+  "middle": "Иванович",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "p6y2ef1h": {
+  "id": "p6y2ef1h",
+  "parents": [
+   "p577r1kd",
+   "pz5m38me"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Вера",
+  "middle": "Ивановна",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "p1vp31dq": {
+  "id": "p1vp31dq",
+  "parents": [
+   "p577r1kd",
+   "pz5m38me"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
   "first": "Ольга",
-  "middle": "Петровна",
-  "sex": "f",
-  "birth": "1969",
+  "middle": "Ивановна",
+  "birth": "",
   "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "prchbjxs": {
+  "id": "prchbjxs",
   "parents": [
-   "a1",
-   "a2"
+   "p577r1kd",
+   "pz5m38me"
   ],
   "spouse": "",
-  "photo": "",
-  "note": ""
- },
- "c1": {
-  "id": "c1",
-  "last": "Иванов",
-  "first": "Артём",
-  "middle": "Николаевич",
+  "last": "Косаченко",
+  "first": "Григорий",
+  "middle": "Иванович",
+  "birth": "",
+  "death": "",
+  "note": "",
   "sex": "m",
-  "birth": "1992",
-  "death": "",
-  "parents": [
-   "b1",
-   "b2"
-  ],
-  "spouse": "",
-  "photo": "",
-  "note": ""
+  "photo": ""
  },
- "c2": {
-  "id": "c2",
-  "last": "Иванова",
-  "first": "Мария",
-  "middle": "Николаевна",
-  "sex": "f",
-  "birth": "1996",
-  "death": "",
+ "pcxycibr": {
+  "id": "pcxycibr",
   "parents": [
-   "b1",
-   "b2"
+   "p577r1kd",
+   "pz5m38me"
   ],
   "spouse": "",
-  "photo": "",
-  "note": ""
+  "last": "Косаченко",
+  "first": "Татьяна",
+  "middle": "Ивановна",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "",
+  "photo": ""
+ },
+ "pqxi8xck": {
+  "id": "pqxi8xck",
+  "parents": [
+   "p6y2ef1h"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Михаил",
+  "middle": "Александрович",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "",
+  "photo": ""
+ },
+ "pymntg03": {
+  "id": "pymntg03",
+  "parents": [
+   "p6y2ef1h"
+  ],
+  "spouse": "",
+  "last": "Косаченко",
+  "first": "Светлана",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "",
+  "photo": ""
  }
 }
