@@ -142,9 +142,7 @@
  },
  "paxbkwnq": {
   "id": "paxbkwnq",
-  "parents": [
-   "pfjrv05w"
-  ],
+  "parents": [],
   "spouse": "p1om680m",
   "last": "Валиулин",
   "first": "Эмиль",
@@ -321,19 +319,6 @@
   "death": "",
   "note": "",
   "sex": "",
-  "photo": ""
- },
- "pfjrv05w": {
-  "id": "pfjrv05w",
-  "parents": [],
-  "spouse": "",
-  "last": "Валиулин",
-  "first": "А",
-  "middle": "С",
-  "birth": "",
-  "death": "",
-  "note": "",
-  "sex": "m",
   "photo": ""
  },
  "pn8fb3rs": {
