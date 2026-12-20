@@ -195,6 +195,26 @@ select.inp option,select.inp optgroup{background:#1a2244;color:var(--ink)}
 .pr-plus{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--gold);border:1px solid rgba(232,194,122,.4);transition:transform .4s var(--spring)}
 .prow:hover .pr-plus{transform:rotate(90deg) scale(1.1)}
 
+/* ---------- облако ---------- */
+#cloud svg .g{display:none}
+#cloud[data-s=off]{color:var(--mute)} #cloud[data-s=off] .g-off{display:block}
+#cloud[data-s=wait]{color:var(--gold)} #cloud[data-s=wait] .g-wait{display:block;fill:var(--gold);stroke:none;transform-origin:12px 13.6px;animation:dot 1s ease-in-out infinite}
+#cloud[data-s=saving]{color:var(--gold2)} #cloud[data-s=saving] .g-up{display:block;animation:upArrow .9s ease-in-out infinite}
+#cloud[data-s=saving]::after{content:"";position:absolute;inset:4px;border-radius:11px;border:2px solid transparent;border-top-color:var(--gold);animation:spin .9s linear infinite}
+#cloud[data-s=ok]{color:#7de3a6} #cloud[data-s=ok] .g-ok{display:block;stroke-dasharray:10;stroke-dashoffset:10;animation:chk .5s .05s ease forwards}
+#cloud[data-s=ok] .cl{animation:okPop .6s var(--spring)}
+#cloud[data-s=err]{color:#ff8d8d;animation:shake .5s} #cloud[data-s=err] .g-x{display:block}
+#cloud .cl{transform-origin:12px 13px}
+@keyframes dot{50%{transform:scale(1.6);opacity:.5}}
+@keyframes upArrow{0%{transform:translateY(2px);opacity:.3}50%{transform:translateY(-1px);opacity:1}100%{transform:translateY(-3px);opacity:0}}
+@keyframes chk{to{stroke-dashoffset:0}}
+@keyframes okPop{40%{transform:scale(1.18)}}
+@media (max-width:420px){.title{font-size:21px}.top{gap:7px}}
+.steps{margin:12px 0 4px;padding-left:20px;color:var(--ink);font-size:14px;line-height:1.55}
+.steps li{margin-bottom:4px}
+.steps a{color:var(--gold2)}
+.cstat{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px;color:var(--mute);font-size:14px}
+
 /* ---------- режимы ---------- */
 body:not(.edit) .edit-only{display:none!important}
 body.edit .view-only{display:none!important}
@@ -224,6 +244,11 @@ body.edit .badge{display:inline-flex;animation:glow 2.4s ease-out infinite, lett
   <div class="title" id="title">Семейное древо</div>
   <span class="badge" title="Режим редактирования">✎<span class="bt">Редактирование</span></span>
   <button class="ibtn primary edit-only" id="addBtn" title="Добавить человека"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="ibtn edit-only" id="cloud" data-s="off" title="Автосохранение на GitHub выключено">
+    <svg viewBox="0 0 24 24"><path class="cl" d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.2 4.4 4.4 0 0 0 7 18z"/>
+      <path class="g g-ok" d="M9.4 13.6l1.9 1.9 3.4-3.9"/><path class="g g-up" d="M12 16.2v-5M9.9 13.2l2.1-2.1 2.1 2.1"/>
+      <path class="g g-x" d="M10.2 11.8l3.6 3.6M13.8 11.8l-3.6 3.6"/><path class="g g-off" d="M4 4l16 16"/><circle class="g g-wait" cx="12" cy="13.6" r="1.6"/></svg>
+  </button>
   <button class="ibtn" id="menuBtn" title="Меню"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
 </div>
 
@@ -234,6 +259,7 @@ body.edit .badge{display:inline-flex;animation:glow 2.4s ease-out infinite, lett
   <button data-act="import" class="edit-only">⬆️&nbsp; Загрузить из файла</button>
   <button data-act="demo" class="edit-only">✨&nbsp; Показать пример</button>
   <button data-act="clear" class="edit-only">🗑&nbsp; Очистить древо</button>
+  <button data-act="cloud" class="edit-only">☁️&nbsp; Автосохранение на GitHub</button>
   <button data-act="lock" class="edit-only">🔒&nbsp; Выйти из редактирования</button>
 </div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -323,6 +349,126 @@ function save(markEdited = true){
     if (markEdited){ edited = true; localStorage.setItem(KEY + '.edited', '1'); }
   }
   catch { toast('Не удалось сохранить в браузере — сохраните древо в файл через меню'); }
+  if (markEdited) schedulePublish();
+}
+
+/* ================== автосохранение на GitHub ================== */
+const GH = {repo:'nicebeee/family-tree', path:'tree.json', branch:'main'};
+let ghToken = '', pubTimer = null, publishing = false, again = false, lastOk = 0;
+try { ghToken = localStorage.getItem(KEY + '.gh') || ''; } catch {}
+function setCloud(state, title){
+  const el = document.getElementById('cloud'); if (!el) return;
+  el.dataset.s = ''; void el.offsetWidth; el.dataset.s = state; el.title = title || '';
+}
+function cloudIdle(){
+  if (!ghToken) setCloud('off', 'Автосохранение на GitHub выключено');
+  else setCloud('ok', lastOk ? 'Сохранено на GitHub в ' + new Date(lastOk).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : 'Автосохранение включено');
+}
+function schedulePublish(){
+  if (!canEdit || !ghToken) return;
+  setCloud('wait', 'Изменения скоро уйдут на GitHub');
+  clearTimeout(pubTimer); pubTimer = setTimeout(publish, 3000);
+}
+function b64(str){
+  const bytes = new TextEncoder().encode(str); let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function gh(method, url, body, token = ghToken){
+  return fetch('https://api.github.com/repos/' + GH.repo + url, {
+    method, cache:'no-store',
+    headers:{Authorization:'Bearer ' + token, Accept:'application/vnd.github+json', ...(body ? {'Content-Type':'application/json'} : {})},
+    body: body ? JSON.stringify(body) : undefined
+  });
+}
+async function getSha(){
+  const r = await gh('GET', '/contents/' + GH.path + '?ref=' + GH.branch + '&t=' + Date.now());
+  if (r.status === 404) return null;
+  if (!r.ok) throw r;
+  return (await r.json()).sha;
+}
+function ghError(e){
+  const st = e && e.status;
+  if (st === 401) return 'Ключ GitHub недействителен или истёк — подключите заново';
+  if (st === 403 || st === 404) return 'У ключа нет права записи в репозиторий family-tree';
+  if (st === 413 || st === 422) return 'Файл древа слишком большой для GitHub — уменьшите число фото';
+  return 'Нет связи с GitHub — повторю попытку';
+}
+async function publish(){
+  clearTimeout(pubTimer); pubTimer = null;
+  if (!ghToken || !canEdit) return;
+  if (publishing){ again = true; return; }
+  publishing = true; setCloud('saving', 'Сохраняю на GitHub…');
+  try {
+    for (let attempt = 0; ; attempt++){
+      const sha = await getSha();
+      const r = await gh('PUT', '/contents/' + GH.path, {
+        message: 'Автосохранение древа ' + new Date().toLocaleString('ru-RU'),
+        content: b64(JSON.stringify(P, null, 1)), branch: GH.branch, ...(sha ? {sha} : {})
+      });
+      if (r.ok){ lastOk = Date.now(); cloudIdle(); break; }
+      if ((r.status === 409 || r.status === 422) && attempt === 0) continue; // файл успел измениться — берём свежую версию
+      throw r;
+    }
+  } catch (e) {
+    setCloud('err', ghError(e)); toast(ghError(e));
+    if (!(e && e.status)) setTimeout(schedulePublish, 15000);
+  }
+  publishing = false;
+  if (again){ again = false; publish(); }
+}
+// не терять правки при закрытии вкладки
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && pubTimer) publish(); });
+addEventListener('beforeunload', e => { if (pubTimer || publishing){ e.preventDefault(); e.returnValue = ''; } });
+
+function openCloud(){
+  if (ghToken){
+    openSheet(`<div class="stag">
+      <div class="lock-ic">☁️</div>
+      <div class="h3" style="margin-bottom:4px">Автосохранение включено</div>
+      <div class="cstat">${lastOk ? 'Последнее сохранение: ' + new Date(lastOk).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : 'Каждое изменение уходит на GitHub через 3 секунды'}</div>
+      <div style="text-align:center;color:var(--mute);font-size:13px;line-height:1.5;margin-top:10px">Родственники увидят изменения примерно через 1–2 минуты — столько GitHub обновляет сайт.</div>
+      <div class="grid2"><button class="btn danger" id="clOff">Отключить</button><button class="btn gold" id="clNow">Сохранить сейчас</button></div>
+    </div>`);
+    $('#clNow').onclick = () => { closeSheet(); publish(); };
+    $('#clOff').onclick = () => {
+      ghToken = ''; try { localStorage.removeItem(KEY + '.gh'); } catch {}
+      cloudIdle(); closeSheet(); toast('Автосохранение отключено, ключ удалён из этого браузера');
+    };
+    return;
+  }
+  openSheet(`<div class="stag">
+    <div class="lock-ic">☁️</div>
+    <div class="h3" style="margin-bottom:4px">Автосохранение на GitHub</div>
+    <div style="text-align:center;color:var(--mute);font-size:14px;line-height:1.5">Нужен ключ доступа к репозиторию. Его делают один раз:</div>
+    <ol class="steps">
+      <li>Откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → новый ключ</a></li>
+      <li><b>Expiration</b> — например, 1 год</li>
+      <li><b>Repository access</b> → Only select repositories → <b>family-tree</b></li>
+      <li><b>Permissions → Contents</b> → Read and write</li>
+      <li>Нажмите <b>Generate token</b>, скопируйте и вставьте ниже</li>
+    </ol>
+    <div><input class="inp" id="tk" type="password" placeholder="github_pat_…" autocomplete="off" style="margin-top:6px"></div>
+    <div style="text-align:center;color:var(--mute);font-size:12px;margin-top:8px">Ключ хранится только в этом браузере. Никому его не пересылайте.</div>
+    <div class="grid2"><button class="btn" id="tkNo">Отмена</button><button class="btn gold" id="tkYes">Подключить</button></div>
+  </div>`);
+  $('#tkNo').onclick = closeSheet;
+  $('#tkYes').onclick = async () => {
+    const t = $('#tk').value.trim();
+    if (!t){ toast('Вставьте ключ'); return; }
+    setCloud('saving', 'Проверяю ключ…');
+    try {
+      const r = await gh('GET', '/contents/' + GH.path + '?ref=' + GH.branch, null, t);
+      if (!r.ok && r.status !== 404) throw r;
+      ghToken = t; try { localStorage.setItem(KEY + '.gh', t); } catch {}
+      closeSheet(); toast('Автосохранение включено ✨');
+      publish();
+    } catch (e) {
+      cloudIdle();
+      const inp = $('#tk'); if (inp){ inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); }
+      toast(ghError(e));
+    }
+  };
 }
 
 /* ================== раскладка ================== */
@@ -909,7 +1055,9 @@ menu.querySelectorAll('button').forEach(b => b.onclick = () => {
   menu.classList.remove('on');
   const a = b.dataset.act;
   if (a === 'unlock'){ openUnlock(); return; }
+  if (a === 'cloud'){ openCloud(); return; }
   if (a === 'lock'){
+    if (pubTimer) publish(); // отправить несохранённое
     canEdit = false; applyMode();
     try { localStorage.removeItem(KEY + '.unlock'); } catch {}
     loadPublished().then(pub => { if (pub) replaceAll(pub, false); });
@@ -986,6 +1134,8 @@ function openUnlock(){
   $('#pwNo').onclick = closeSheet;
 }
 
+$('#cloud').onclick = e => { ripple(e, e.currentTarget); openCloud(); };
+cloudIdle();
 $('#addBtn').onclick = e => { ripple(e, e.currentTarget); openForm(); };
 $('#emptyAdd').onclick = () => openForm();
 
