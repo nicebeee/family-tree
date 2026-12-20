@@ -438,7 +438,9 @@
  },
  "pat2diro": {
   "id": "pat2diro",
-  "parents": [],
+  "parents": [
+   "pxgl1lxv"
+  ],
   "spouse": "pafhzhkb",
   "last": "Косаченко",
   "first": "Дарья",
@@ -452,8 +454,7 @@
  "p37ehd34": {
   "id": "p37ehd34",
   "parents": [
-   "pafhzhkb",
-   "pat2diro"
+   "pxgl1lxv"
   ],
   "spouse": "",
   "last": "Косаченко",
@@ -468,28 +469,11 @@
  "pq5f2vri": {
   "id": "pq5f2vri",
   "parents": [
-   "pafhzhkb",
-   "pat2diro"
+   "pxgl1lxv"
   ],
   "spouse": "",
   "last": "Косаченко",
   "first": "Степан",
-  "middle": "",
-  "birth": "",
-  "death": "",
-  "note": "",
-  "sex": "m",
-  "photo": ""
- },
- "p8ku12kq": {
-  "id": "p8ku12kq",
-  "parents": [
-   "pafhzhkb",
-   "pat2diro"
-  ],
-  "spouse": "",
-  "last": "Косаченко",
-  "first": "Никита",
   "middle": "",
   "birth": "",
   "death": "",
