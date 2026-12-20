@@ -173,6 +173,28 @@ textarea.inp{min-height:70px;resize:vertical}
   opacity:0;animation:letter 1s 1.8s forwards, fadeaway 1s 8s forwards}
 @keyframes fadeaway{to{opacity:0}}
 
+/* ---------- выбор из списка ---------- */
+.heart{cursor:pointer;pointer-events:all}
+.heart:hover path{animation-duration:.8s}
+#links path.link,#links path.pulse{pointer-events:none}
+select.inp{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+  background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+select.inp option,select.inp optgroup{background:#1a2244;color:var(--ink)}
+.plist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:46vh;overflow:auto;padding:2px}
+.prow{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:16px;text-align:left;width:100%;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);position:relative;overflow:hidden;
+  opacity:0;transform:translateX(-20px);animation:rowIn .5s var(--spring) forwards;transition:background .3s,border-color .3s}
+.prow:hover{background:rgba(232,194,122,.1);border-color:rgba(232,194,122,.35)}
+.prow:active{transform:scale(.97)}
+@keyframes rowIn{to{opacity:1;transform:none}}
+.prow .ava{width:46px;height:46px;margin:0;flex:none}
+.prow .pic{font-size:17px}
+.pr-t{flex:1;min-width:0}
+.pr-t b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-t span{font-size:12px;color:var(--mute)}
+.pr-plus{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:var(--gold);border:1px solid rgba(232,194,122,.4);transition:transform .4s var(--spring)}
+.prow:hover .pr-plus{transform:rotate(90deg) scale(1.1)}
+
 /* ---------- режимы ---------- */
 body:not(.edit) .edit-only{display:none!important}
 body.edit .view-only{display:none!important}
@@ -422,11 +444,12 @@ function render(opts = {}){
     const g = document.createElementNS(NS, 'g');
     const d = firstRender ? (0.6 + i*0.08) : 0.35;
     if (l.type === 'spouse'){
-      g.innerHTML = `<path class="link new" pathLength="1" style="--d:${d}s"/><g class="heart new" style="--d:${d+0.5}s"><path d="M0 5 C-7 0 -9 -5 -5 -8 C-2.5 -9.5 0 -7.5 0 -5.5 C0 -7.5 2.5 -9.5 5 -8 C9 -5 7 0 0 5Z"/></g>`;
+      g.innerHTML = `<path class="link new" pathLength="1" style="--d:${d}s"/><g class="heart new" style="--d:${d+0.5}s"><circle r="16" fill="transparent"/><path d="M0 5 C-7 0 -9 -5 -5 -8 C-2.5 -9.5 0 -7.5 0 -5.5 C0 -7.5 2.5 -9.5 5 -8 C9 -5 7 0 0 5Z"/></g>`;
     } else {
       g.innerHTML = `<path class="link new" pathLength="1" style="--d:${d}s"/><path class="pulse" pathLength="1" style="animation-delay:${-Math.random()*3}s;opacity:0"/>`;
       setTimeout(() => { const pl = g.querySelector('.pulse'); if (pl) pl.style.opacity = ''; }, (d+1.3)*1000);
     }
+    if (l.type === 'spouse') g.querySelector('.heart').addEventListener('click', () => { if (!dragged) openCouple(l.a, l.b); });
     svg.appendChild(g); linkEls[l.key] = g;
   });
   $('#empty').classList.toggle('on', Object.keys(P).length === 0);
@@ -566,6 +589,8 @@ function openDetails(id){
   p.parents.filter(q=>P[q]).forEach(q => rel.push([q, P[q].sex==='f'?'Мать':P[q].sex==='m'?'Отец':'Родитель']));
   if (p.spouse && P[p.spouse]) rel.push([p.spouse, P[p.spouse].sex==='f'?'Супруга':P[p.spouse].sex==='m'?'Супруг':'Супруг(а)']);
   Object.values(P).filter(c => c.parents.includes(id)).forEach(c => rel.push([c.id, c.sex==='f'?'Дочь':c.sex==='m'?'Сын':'Ребёнок']));
+  const myPar = p.parents.filter(q => P[q]);
+  Object.values(P).filter(s => s.id !== id && myPar.some(q => s.parents.includes(q))).forEach(s => rel.push([s.id, s.sex==='f'?'Сестра':s.sex==='m'?'Брат':'Брат/сестра']));
   const dates = [p.birth && `Рождение: ${esc(p.birth)}`, p.death && `Смерть: ${esc(p.death)}`].filter(Boolean).join(' · ');
   const canParent = p.parents.filter(q=>P[q]).length < 2, canSpouse = !(p.spouse && P[p.spouse]);
   openSheet(`<div class="stag">
@@ -579,8 +604,9 @@ function openDetails(id){
       <button class="btn" data-a="parent" ${canParent?'':'disabled'}>↑ Родитель</button>
       <button class="btn" data-a="child">↓ Ребёнок</button>
       <button class="btn" data-a="spouse" ${canSpouse?'':'disabled'}>♥ Супруг(а)</button>
+      <button class="btn" data-a="sibling">⇄ Брат / сестра</button>
       <button class="btn" data-a="edit">✎ Изменить</button>
-      <button class="btn danger full" data-a="del">Удалить</button>
+      <button class="btn danger" data-a="del">Удалить</button>
     </div></div>`);
   body.querySelectorAll('[data-go]').forEach(c => c.onclick = () => openDetails(c.dataset.go));
   body.querySelectorAll('[data-a]').forEach(b => b.onclick = ev => {
@@ -588,7 +614,165 @@ function openDetails(id){
     const a = b.dataset.a;
     if (a === 'edit') openForm({id});
     else if (a === 'del') delPerson(id);
-    else openForm({rel:a, of:id});
+    else openPicker(a, id);
+  });
+}
+
+/* ================== пары ================== */
+function shortName(p){ return [p.first, p.last].filter(Boolean).join(' ') || 'Без имени'; }
+function parKey(ids){
+  if (!ids.length) return '';
+  if (ids.length === 1) return 'p:' + ids[0];
+  return 'c:' + [...ids].sort().join(',');
+}
+function parseParKey(v){
+  if (!v) return [];
+  return v.slice(2).split(',').filter(q => P[q]);
+}
+function descendants(id){
+  const out = new Set([id]), queue = [id];
+  while (queue.length){
+    const cur = queue.shift();
+    Object.values(P).forEach(c => { if (c.parents.includes(cur) && !out.has(c.id)){ out.add(c.id); queue.push(c.id); } });
+  }
+  return out;
+}
+function parentOptions(selfId, sel){
+  const bad = selfId ? descendants(selfId) : new Set();
+  const couples = [], singles = [];
+  Object.values(P).forEach(p => {
+    if (bad.has(p.id)) return;
+    singles.push(p);
+    if (p.spouse && P[p.spouse] && p.id < p.spouse && !bad.has(p.spouse)) couples.push([p, P[p.spouse]]);
+  });
+  let html = `<option value="">— не указаны —</option>`;
+  const keys = new Set();
+  if (couples.length){
+    html += `<optgroup label="Пары ♥">` + couples.map(([a, b]) => {
+      const k = parKey([a.id, b.id]); keys.add(k);
+      return `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(shortName(a))} ♥ ${esc(shortName(b))}</option>`;
+    }).join('') + `</optgroup>`;
+  }
+  html += `<optgroup label="Один родитель">` + singles.map(p => {
+    const k = 'p:' + p.id; keys.add(k);
+    return `<option value="${k}" ${k === sel ? 'selected' : ''}>${esc(fullName(p))}</option>`;
+  }).join('') + `</optgroup>`;
+  if (sel && !keys.has(sel)){ // два родителя, которые не отмечены супругами
+    const ids = parseParKey(sel);
+    html += `<option value="${sel}" selected>${ids.map(q => esc(shortName(P[q]))).join(' и ')}</option>`;
+  }
+  return html;
+}
+
+function openCouple(a, b){
+  const A = P[a], B = P[b]; if (!A || !B) return;
+  const kids = Object.values(P).filter(c => c.parents.includes(a) && c.parents.includes(b));
+  const ava = p => `<div class="ava" style="--c:${sexColor(p)};width:96px;height:96px;margin:0"><div class="ring"></div><div class="pic" style="--g:${grad(p)};font-size:34px">${picHTML(p)}</div></div>`;
+  const ta = cur[a], tb = cur[b];
+  if (ta && tb){ sc = Math.max(sc, .8); tx = innerWidth/2 - ((ta.x + tb.x)/2 + CW/2)*sc; ty = innerHeight*.3 - (ta.y + CH/2)*sc; apply(true); }
+  openSheet(`<div class="stag">
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 12px">
+      <div data-go="${a}" style="cursor:pointer">${ava(A)}</div>
+      <svg width="34" height="34" viewBox="-10 -10 20 20" class="heart" style="overflow:visible"><path d="M0 5 C-7 0 -9 -5 -5 -8 C-2.5 -9.5 0 -7.5 0 -5.5 C0 -7.5 2.5 -9.5 5 -8 C9 -5 7 0 0 5Z"/></svg>
+      <div data-go="${b}" style="cursor:pointer">${ava(B)}</div>
+    </div>
+    <div class="d-name" style="font-size:22px">${esc(shortName(A))} и ${esc(shortName(B))}</div>
+    <div class="d-dates">${kids.length ? `Общих детей: ${kids.length}` : 'Общих детей пока нет'}</div>
+    <div class="d-rel">${kids.map(c => `<span class="chip" data-go="${c.id}">${c.sex==='f'?'Дочь':c.sex==='m'?'Сын':'Ребёнок'}: ${esc(c.first || c.last || '—')}</span>`).join('')}</div>
+    <div class="grid2 edit-only"><button class="btn gold full" id="cpChild">↓ Добавить общего ребёнка</button></div>
+  </div>`);
+  body.querySelectorAll('[data-go]').forEach(c => c.onclick = () => openDetails(c.dataset.go));
+  const btn = $('#cpChild'); if (btn) btn.onclick = e => { ripple(e, btn); openPicker('child', a); };
+}
+
+/* ================== привязка существующих ================== */
+function ancestors(id){
+  const out = new Set([id]), queue = [id];
+  while (queue.length){
+    const cur = queue.shift();
+    (P[cur]?.parents || []).forEach(q => { if (P[q] && !out.has(q)){ out.add(q); queue.push(q); } });
+  }
+  return out;
+}
+function linkExisting(rel, of, x){
+  const C = P[of], X = P[x];
+  if (rel === 'parent'){
+    const had = C.parents.filter(q => P[q]);
+    if (!had.length && X.spouse && P[X.spouse]) C.parents = [x, X.spouse]; // сразу пара
+    else C.parents = had.concat(x).slice(0, 2);
+    const other = had[0];
+    if (other && other !== x && !(P[other].spouse && P[P[other].spouse]) && !(X.spouse && P[X.spouse])){ P[other].spouse = x; X.spouse = other; }
+  } else if (rel === 'child'){
+    X.parents = [of, C.spouse].filter(q => q && P[q] && q !== x);
+  } else if (rel === 'spouse'){
+    C.spouse = x; X.spouse = of;
+    Object.values(P).forEach(c => {
+      const ps = c.parents.filter(q => P[q]);
+      if (ps.length === 1 && (ps[0] === of || ps[0] === x)) c.parents = [of, x];
+    });
+  } else if (rel === 'sibling'){
+    X.parents = C.parents.filter(q => P[q] && q !== x);
+  }
+}
+function eligible(rel, of){
+  const C = P[of], desc = descendants(of), anc = ancestors(of);
+  const sib = new Set(Object.values(P).filter(x => C.parents.some(q => P[q] && x.parents.includes(q))).map(x => x.id));
+  return Object.values(P).filter(x => {
+    if (x.id === of || x.id === C.spouse) return false;
+    if ((rel === 'parent' || rel === 'child') && sib.has(x.id)) return false;
+    if (rel === 'parent') return !desc.has(x.id) && !C.parents.includes(x.id);
+    if (rel === 'child') return !anc.has(x.id) && !x.parents.includes(of);
+    if (rel === 'spouse') return !(x.spouse && P[x.spouse]) && !anc.has(x.id) && !desc.has(x.id);
+    if (rel === 'sibling'){
+      const same = C.parents.length && C.parents.every(q => x.parents.includes(q)) && x.parents.length === C.parents.length;
+      return !anc.has(x.id) && !desc.has(x.id) && !same;
+    }
+    return false;
+  });
+}
+const relTitle = {parent:'Добавить родителя', child:'Добавить ребёнка', spouse:'Добавить супруга(у)', sibling:'Добавить брата или сестру'};
+function openPicker(rel, of){
+  if (!canEdit) return;
+  const C = P[of];
+  if (rel === 'sibling' && !C.parents.filter(q => P[q]).length){
+    openSheet(`<div class="stag">
+      <div class="lock-ic">👪</div>
+      <div class="h3" style="margin-bottom:6px">Нужен общий родитель</div>
+      <div style="text-align:center;color:var(--mute);font-size:14px;line-height:1.5">Брат и сестра связываются через родителей. У «${esc(fullName(C))}» пока нет родителей в древе — добавьте хотя бы одного (можно только имя), и тогда появится брат или сестра.</div>
+      <div class="grid2"><button class="btn" id="sbBack">Назад</button><button class="btn gold" id="sbPar">↑ Добавить родителя</button></div>
+    </div>`);
+    $('#sbBack').onclick = () => openDetails(of);
+    $('#sbPar').onclick = () => openPicker('parent', of);
+    return;
+  }
+  const list = eligible(rel, of);
+  openSheet(`<div class="stag">
+    <div class="h3">${relTitle[rel]}<div style="font-size:14px;font-family:Manrope;color:var(--mute);margin-top:2px">для: ${rel === 'child' && C.spouse && P[C.spouse] ? esc(shortName(C)) + ' ♥ ' + esc(shortName(P[C.spouse])) : esc(fullName(C))}</div></div>
+    <button class="btn gold" id="pkNew" style="width:100%">＋ Создать нового человека</button>
+    <div style="text-align:center;color:var(--mute);font-size:12px;margin:16px 0 8px;letter-spacing:.5px">ИЛИ ВЫБРАТЬ ИЗ ДРЕВА</div>
+    ${list.length ? `<input class="inp" id="pkQ" placeholder="Поиск по имени…" autocomplete="off">` : `<div style="text-align:center;color:var(--mute);font-size:14px">Подходящих людей в древе нет</div>`}
+    <div class="plist" id="pkList">${list.map((x, i) => `
+      <button class="prow" data-x="${x.id}" style="animation-delay:${.35 + i*.04}s" data-q="${esc(fullName(x).toLowerCase())}">
+        <div class="ava" style="--c:${sexColor(x)}"><div class="ring"></div><div class="pic" style="--g:${grad(x)}">${picHTML(x)}</div></div>
+        <div class="pr-t"><b>${esc(fullName(x))}</b><span>${esc(years(x) || '')}</span></div>
+        <div class="pr-plus">＋</div>
+      </button>`).join('')}</div>
+    <button class="btn" id="pkBack" style="width:100%;margin-top:12px">Назад</button>
+  </div>`);
+  $('#pkNew').onclick = e => { ripple(e, e.currentTarget); openForm({rel, of}); };
+  $('#pkBack').onclick = () => openDetails(of);
+  const q = $('#pkQ');
+  if (q) q.oninput = () => {
+    const s = q.value.trim().toLowerCase();
+    body.querySelectorAll('.prow').forEach(r => r.style.display = !s || r.dataset.q.includes(s) ? '' : 'none');
+  };
+  body.querySelectorAll('.prow').forEach(r => r.onclick = e => {
+    ripple(e, r);
+    const x = r.dataset.x;
+    linkExisting(rel, of, x);
+    save(); render();
+    toast(`Связь добавлена: ${shortName(P[x])}`);
+    setTimeout(() => openDetails(of), 300);
   });
 }
 
@@ -599,11 +783,19 @@ function openForm({id, rel, of} = {}){
   const p = id ? P[id] : null, base = of ? P[of] : null;
   formPhoto = p?.photo || '';
   formSex = p?.sex || '';
-  const prefLast = !p && rel === 'child' && base ? (base.sex === 'm' || !base.spouse ? base.last : (P[base.spouse]?.last || base.last)) : '';
-  const titles = {parent:'Новый родитель', child:'Новый ребёнок', spouse:'Супруг(а)'};
+  const prefLast = !p && rel === 'sibling' && base ? base.last : !p && rel === 'child' && base ? (base.sex === 'm' || !base.spouse ? base.last : (P[base.spouse]?.last || base.last)) : '';
+  const titles = {parent:'Новый родитель', child:'Новый ребёнок', spouse:'Супруг(а)', sibling:'Брат или сестра'};
   const h = p ? 'Редактирование' : (titles[rel] || 'Новый человек');
+  // выбор родителей: для ребёнка по умолчанию — пара
+  const showPar = !!p || !rel || rel === 'child' || rel === 'sibling';
+  let parSel = '';
+  if (p) parSel = parKey(p.parents.filter(q => P[q]));
+  else if (rel === 'child' && base) parSel = parKey([of, base.spouse].filter(q => q && P[q]));
+  else if (rel === 'sibling' && base) parSel = parKey(base.parents.filter(q => P[q]));
+  const forWho = rel === 'child' && base && base.spouse && P[base.spouse]
+    ? `${esc(shortName(base))} ♥ ${esc(shortName(P[base.spouse]))}` : (base ? esc(fullName(base)) : '');
   openSheet(`<div class="stag">
-    <div class="h3">${h}${base ? `<div style="font-size:14px;font-family:Manrope;color:var(--mute);margin-top:2px">для: ${esc(fullName(base))}</div>` : ''}</div>
+    <div class="h3">${h}${base ? `<div style="font-size:14px;font-family:Manrope;color:var(--mute);margin-top:2px">для: ${forWho}</div>` : ''}</div>
     <div class="f-photo" id="fPh"><div class="pic" id="fPic">${formPhoto ? `<img src="${formPhoto}">` : 'Фото'}</div>
       <div class="cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div></div>
     <div><button class="rmph" id="rmPh" style="${formPhoto?'':'visibility:hidden'}">убрать фото</button></div>
@@ -620,6 +812,7 @@ function openForm({id, rel, of} = {}){
       <label class="fl"><span>Дата рождения</span><input class="inp" id="fBirth" placeholder="1950 или 12.03.1950" value="${esc(p?.birth||'')}"></label>
       <label class="fl"><span>Дата смерти</span><input class="inp" id="fDeath" placeholder="если есть" value="${esc(p?.death||'')}"></label>
     </div>
+    ${showPar ? `<div><label class="fl"><span>Родители</span><select class="inp" id="fPar">${parentOptions(id, parSel)}</select></label></div>` : ''}
     <div><label class="fl"><span>Заметка</span><textarea class="inp" id="fNote" placeholder="Место рождения, профессия, история…">${esc(p?.note||'')}</textarea></label></div>
     <div class="grid2"><button class="btn" id="fCancel">Отмена</button><button class="btn gold" id="fSave">Сохранить</button></div>
   </div>`);
@@ -666,20 +859,18 @@ function saveForm({id, rel, of}){
   const v = s => $(s).value.trim();
   const data = {last:v('#fLast'), first:v('#fFirst'), middle:v('#fMid'), birth:v('#fBirth'), death:v('#fDeath'), note:v('#fNote'), sex:formSex, photo:formPhoto};
   if (!data.last && !data.first){ toast('Укажите хотя бы имя или фамилию'); $('#fFirst').focus(); return; }
-  if (id){ Object.assign(P[id], data); save(); render(); openDetails(id); toast('Сохранено'); return; }
+  const parEl = $('#fPar'), chosen = parEl ? parseParKey(parEl.value) : null;
+  if (id){
+    Object.assign(P[id], data);
+    if (chosen) P[id].parents = chosen;
+    save(); render(); openDetails(id); toast('Сохранено'); return;
+  }
   const np = {id: uid(), parents: [], spouse: '', ...data};
   P[np.id] = np;
-  if (rel === 'parent'){
-    const ch = P[of], other = ch.parents.find(q => P[q]);
-    ch.parents = ch.parents.filter(q => P[q]).concat(np.id);
-    if (other && !(P[other].spouse && P[P[other].spouse])){ P[other].spouse = np.id; np.spouse = other; }
-  } else if (rel === 'child'){
-    np.parents = [of, P[of].spouse].filter(q => q && P[q]);
-  } else if (rel === 'spouse'){
-    P[of].spouse = np.id; np.spouse = of;
-    Object.values(P).forEach(c => { const ps = c.parents.filter(q=>P[q]); if (ps.length === 1 && ps[0] === of) c.parents = [of, np.id]; });
-  }
-  save(); render(of ? {spawn:{[np.id]: of}} : {});
+  if (rel === 'spouse' || rel === 'parent') linkExisting(rel, of, np.id);
+  if (chosen) np.parents = chosen;
+  const from = of || np.parents[0];
+  save(); render(from ? {spawn:{[np.id]: from}} : {});
   closeSheet();
   setTimeout(() => { focusOn(np.id); burst(np.id); }, 350);
   toast(`${np.first || np.last} добавлен(а) в древо`);
