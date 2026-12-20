@@ -365,7 +365,8 @@
  "p4vr0ki8": {
   "id": "p4vr0ki8",
   "parents": [
-   "pxxi32q2"
+   "pxxi32q2",
+   "prmvfwai"
   ],
   "spouse": "plnj5r4o",
   "last": "Тамазлыкарь",
@@ -393,7 +394,7 @@
  "pxxi32q2": {
   "id": "pxxi32q2",
   "parents": [],
-  "spouse": "",
+  "spouse": "prmvfwai",
   "last": "Винтилов",
   "first": "Михаил",
   "middle": "Тимофеевич",
@@ -401,6 +402,19 @@
   "death": "2017",
   "note": "",
   "sex": "m",
+  "photo": ""
+ },
+ "prmvfwai": {
+  "id": "prmvfwai",
+  "parents": [],
+  "spouse": "pxxi32q2",
+  "last": "Винтилова",
+  "first": "Аксения",
+  "middle": "Ивановна",
+  "birth": "15.03.1928",
+  "death": "2018",
+  "note": "",
+  "sex": "f",
   "photo": ""
  }
 }
