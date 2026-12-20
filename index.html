@@ -78,6 +78,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .plate i{display:inline-block;margin-top:5px;font-style:normal;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink);
   border-top:1px solid var(--ink);padding-top:3px}
 .plate i:empty{display:none}
+.face{position:relative}
+.kin{position:absolute;top:-4px;left:calc(50% + 26px);width:26px;height:26px;border-radius:50%;background:var(--cobalt);color:#fff;
+  font:600 18px/26px var(--text);text-align:center;box-shadow:0 0 0 2px var(--paper);z-index:2}
+.kin:hover{background:var(--cobalt-d)}
+.backchip{position:fixed;left:16px;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:20;padding:9px 14px;font-size:14px;background:var(--cobalt);color:#fff;display:none}
+.backchip.on{display:block}
 .plate .sib{display:block;margin-top:4px;font-size:11.5px;font-weight:500;color:var(--cobalt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---------- зум ---------- */
@@ -235,7 +241,8 @@ body.edit .badge{display:inline-flex}
 </div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 
-<div class="viewsw" id="viewSw"><button data-v="ped">Предки</button><button data-v="all">Вся семья</button></div>
+<button class="backchip" id="backChip"></button>
+<div class="viewsw" id="viewSw"><button data-v="ped">Предки</button><button data-v="rod">Родня</button><button data-v="all">Все</button></div>
 <div class="zoom">
   <button class="ibtn" id="zin"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="ibtn" id="zout"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -749,7 +756,7 @@ function fullName(p){ return [p.last, p.first, p.middle].filter(Boolean).join(' 
 /* ================== вид «Древо предков» ================== */
 var vis_;
 let view = 'ped', center = '', pedSide = {}, pedDepth = {};
-try { view = localStorage.getItem(KEY + '.view') || 'ped'; center = localStorage.getItem(KEY + '.center') || ''; } catch {}
+try { view = localStorage.getItem(KEY + '.view') || 'rod'; center = localStorage.getItem(KEY + '.center') || ''; } catch {}
 function autoCenter(){
   // человек с самой длинной родословной (при равенстве — самый младший)
   let best = '', bestN = -1, bestY = -1;
@@ -802,12 +809,135 @@ function updateViewSwitch(){
   const el = document.getElementById('viewSw'); if (!el) return;
   el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
   const c = P[pedCenter()];
-  el.querySelector('[data-v=ped]').textContent = c ? 'Предки: ' + (c.first || c.last) : 'Предки';
+  const t = document.getElementById('title');
+  if (t) t.textContent = view !== 'all' && c ? 'Древо: ' + [c.first, c.last].filter(Boolean).join(' ') : 'Семейное древо';
+  const bc = document.getElementById('backChip');
+  const prev = centerStack.length && P[centerStack[centerStack.length-1]];
+  if (bc){ bc.classList.toggle('on', !!prev && view !== 'all'); if (prev) bc.textContent = '← ' + (prev.first || prev.last); }
+}
+
+/* ================== вид «Родня»: центр, слева родня отца, справа — матери ================== */
+let rodSide = {}, rodHidden = new Set(), centerStack = [];
+function rodLayout(cid){
+  const pos = {}; rodSide = {}; rodHidden = new Set();
+  if (!P[cid]) return pos;
+  const G = layout().gen;
+  const par = id => P[id].parents.filter(q => P[q]);
+  const spouseOf = id => (P[id].spouse && P[P[id].spouse]) ? P[id].spouse : null;
+  const kidsOf = id => Object.keys(P).filter(c => P[c].parents.includes(id));
+  const born = id => { const y = parseInt(yearOf(P[id].birth)); return isNaN(y) ? 1e4 : y; };
+  const byBirth = (a, b) => born(a) - born(b);
+  const used = new Set();
+  const isMale = id => P[id].sex === 'm', isFemale = id => P[id].sex === 'f';
+  const put = (id, x, side) => { if (pos[id]) return; pos[id] = {x, y: G[id]*ROW}; rodSide[id] = side; used.add(id); };
+
+  // ветка потомков: человек + супруг + дети
+  const wMemo = {};
+  const subKids = (id, guard) => kidsOf(id).filter(k => !guard.has(k)).sort(byBirth);
+  function subW(id, guard = new Set()){
+    if (guard.has(id)) return 0;
+    const g2 = new Set(guard); g2.add(id);
+    const unitW = spouseOf(id) ? 2*CW + SG : CW;
+    const ks = subKids(id, g2);
+    const kw = ks.reduce((a, k) => a + subW(k, g2), 0) + Math.max(0, ks.length - 1)*GAP;
+    return wMemo[id] = Math.max(unitW, kw);
+  }
+  function subPlace(id, x0, out, side, guard = new Set()){
+    if (guard.has(id)) return; const g2 = new Set(guard); g2.add(id);
+    const w = subW(id, guard), sp = spouseOf(id);
+    const ks = subKids(id, g2);
+    const kw = ks.reduce((a, k) => a + subW(k, g2), 0) + Math.max(0, ks.length - 1)*GAP;
+    let x = x0 + (w - kw)/2;
+    ks.forEach(k => { subPlace(k, x, out, side, g2); x += subW(k, g2) + GAP; });
+    const unit = sp ? (out < 0 ? [sp, id] : [id, sp]) : [id];
+    const unitW = unit.length*CW + (unit.length - 1)*SG;
+    const placedKids = ks.filter(k => pos[k]);
+    const c = placedKids.length ? (pos[placedKids[0]].x + pos[placedKids[placedKids.length-1]].x)/2 + CW/2 : x0 + w/2;
+    const ux = Math.max(x0, Math.min(c - unitW/2, x0 + w - unitW));
+    unit.forEach((m, i) => put(m, ux + i*(CW + SG), side));
+  }
+
+  // колонка «человек линии + его братья и сёстры»
+  const sibsOf = id => siblingsOf(id).map(x => x.id).filter(s => !pos[s]).sort(byBirth);
+  // above — родители без своей родословной: ставятся прямо над группой (where: 'mid' | 'in' | 'out')
+  function groupCol(X, out, side, above = [], where = 'mid', flip = false){
+    const sb = sibsOf(X);
+    const gw = CW + sb.reduce((a, s) => a + GAP + subW(s), 0);
+    const aw = above.length ? above.length*CW + (above.length - 1)*SG : 0;
+    const w = Math.max(gw, aw);
+    return {w, place(x0){
+      const g0 = x0 + (w - gw)/2;
+      if ((flip ? -out : out) < 0){ // слева: братья и сёстры левее, сам человек — у внутреннего края
+        let x = g0; [...sb].reverse().forEach(s => { subPlace(s, x, -1, side); x += subW(s) + GAP; });
+        put(X, x, side);
+      } else {
+        put(X, g0, side); let x = g0 + CW + GAP;
+        sb.forEach(s => { subPlace(s, x, 1, side); x += subW(s) + GAP; });
+      }
+      if (above.length){
+        const inRight = out < 0; // внутренняя сторона (к центру): справа для левой половины
+        let ax = where === 'mid' ? x0 + (w - aw)/2 : (where === 'in') === inRight ? x0 + w - aw : x0;
+        const ordered = above.length === 2 ? (inRight ? above : [...above].reverse()) : above; // [наружный, внутренний]
+        ordered.forEach((p, i) => { seenLine.add(p); put(p, ax + i*(CW + SG), side); });
+      }
+    }};
+  }
+  const trivial = p => !par(p).length && !siblingsOf(p).some(s => !pos[s.id]);
+  // порядок колонок: ветка матери — снаружи, ветка отца — ближе к центру
+  const seenLine = new Set();
+  function order(X, out, side, flip = false){
+    if (seenLine.has(X)) return []; seenLine.add(X);
+    const ps = par(X).filter(p => !seenLine.has(p));
+    if (!ps.length) return [groupCol(X, out, side, [], 'mid', flip)];
+    if (ps.length === 1){
+      if (trivial(ps[0])) return [groupCol(X, out, side, [ps[0]], 'mid', flip)];
+      const me = groupCol(X, out, side, [], 'mid', flip);
+      return out < 0 ? [...order(ps[0], out, side), me] : [me, ...order(ps[0], out, side)];
+    }
+    let pin = ps.find(isMale) || ps[0], pout = ps.find(p => p !== pin && isFemale(p)) || ps.find(p => p !== pin);
+    const tin = trivial(pin), tout = trivial(pout);
+    if (tin && tout) return [groupCol(X, out, side, [pout, pin], 'mid', flip)];
+    if (tout){ // мать без своей родословной — над детьми, со стороны ветки отца
+      const me = groupCol(X, out, side, [pout], 'in', flip);
+      return out < 0 ? [me, ...order(pin, out, side, true)] : [...order(pin, out, side, true), me];
+    }
+    if (tin){ // отец без своей родословной — над детьми, со стороны ветки матери
+      const me = groupCol(X, out, side, [pin], 'out', flip);
+      return out < 0 ? [...order(pout, out, side), me] : [me, ...order(pout, out, side)];
+    }
+    const me = groupCol(X, out, side, [], 'mid', flip);
+    return out < 0 ? [...order(pout, out, side), me, ...order(pin, out, side, true)]
+                   : [...order(pin, out, side, true), me, ...order(pout, out, side)];
+  }
+
+  // центр: сам человек с супругом и детьми, его братья и сёстры — слева
+  seenLine.add(cid);
+  const csb = sibsOf(cid);
+  const centerCol = {w: subW(cid) + csb.reduce((a, s) => a + GAP + subW(s), 0), place(x0){
+    let x = x0; csb.forEach(s => { subPlace(s, x, -1, 'C'); x += subW(s) + GAP; });
+    subPlace(cid, x, 1, 'C');
+  }};
+  const ps = par(cid);
+  const f = ps.find(isMale) || ps[0], m = ps.find(p => p !== f);
+  const cols = [...(f ? order(f, -1, 'L') : []), centerCol, ...(m ? order(m, 1, 'R') : [])];
+  let x = 0;
+  cols.forEach(c => { c.place(x); x += c.w + GAP*1.4; });
+
+  // у кого есть родня, которая сейчас скрыта, — значок «+»
+  Object.keys(pos).forEach(id => {
+    const hidden = par(id).some(q => !pos[q]) || siblingsOf(id).some(s => !pos[s.id]) || (spouseOf(id) && !pos[spouseOf(id)]);
+    if (hidden) rodHidden.add(id);
+  });
+  return pos;
+}
+function showKin(id){
+  centerStack.push(pedCenter());
+  setView(view === 'ped' ? 'ped' : 'rod', id);
 }
 
 function render(opts = {}){
   const isPed = view === 'ped' && Object.keys(P).length;
-  target = isPed ? pedLayout(pedCenter()) : layout().pos;
+  target = isPed ? pedLayout(pedCenter()) : (view === 'rod' && Object.keys(P).length) ? rodLayout(pedCenter()) : layout().pos;
   const vis = new Set(Object.keys(target)); vis_ = vis;
   // новые и обновлённые карточки
   const order = [...vis].sort((a,b) => target[a].y - target[b].y || target[a].x - target[b].x);
@@ -827,7 +957,10 @@ function render(opts = {}){
     }
     el.querySelector('.face').innerHTML = `
       <div class="ava"><div class="pic" style="--g:${grad(p)}">${picHTML(p)}</div></div>
-      <div class="plate"><b>${esc(p.first || p.last || 'Без имени')}</b><span>${esc(p.first ? p.last : '') || '&nbsp;'}</span><span>${esc(p.middle) || '&nbsp;'}</span><i>${esc(years(p))}</i>${view === 'ped' && siblingsText(id) ? `<small class="sib" title="Братья и сёстры — в карточке человека">${siblingsText(id)}</small>` : ''}</div>`;
+      <div class="plate"><b>${esc(p.first || p.last || 'Без имени')}</b><span>${esc(p.first ? p.last : '') || '&nbsp;'}</span><span>${esc(p.middle) || '&nbsp;'}</span><i>${esc(years(p))}</i>${view === 'ped' && siblingsText(id) ? `<small class="sib" title="Братья и сёстры — в карточке человека">${siblingsText(id)}</small>` : ''}</div>
+      ${view === 'rod' && rodHidden.has(id) && id !== pedCenter() ? `<button class="kin" title="Показать родню">+</button>` : ''}`;
+    const kb = el.querySelector('.kin');
+    if (kb){ kb.addEventListener('pointerdown', e => e.stopPropagation()); kb.addEventListener('click', e => { e.stopPropagation(); showKin(id); }); }
     el.classList.toggle('sel', id === selected);
   });
   // удалённые
@@ -865,6 +998,13 @@ function render(opts = {}){
 }
 
 const PY = 44, FR = 44;
+// супруги, между которыми стоят другие люди: связь рисуется дугой под карточками, а не через чужие портреты
+const farCouple = (A, B) => {
+  if (Math.abs(A.y - B.y) > 5) return true;
+  if (Math.abs(A.x - B.x) <= CW + SG + 12) return false;
+  const lo = Math.min(A.x, B.x), hi = Math.max(A.x, B.x);
+  return Object.values(cur).some(c => c !== A && c !== B && Math.abs(c.y - A.y) < 5 && c.x > lo + 10 && c.x < hi - 10);
+};
 function sibBus(l){
   const mem = l.group.filter(id => cur[id] && (typeof vis_ === 'undefined' || vis_.has(id)));
   if (mem.length < 2) return null;
@@ -880,13 +1020,14 @@ function pathFor(l){
   if (l.type === 'spouse'){
     const B = cur[l.b]; if (!B) return '';
     const [L, R] = A.x < B.x ? [A, B] : [B, A];
+    if (farCouple(L, R)){ const by = Math.max(L.y, R.y) + CH + 12; return `M${L.x+CW/2} ${L.y+CH-4} V${by} H${R.x+CW/2} V${R.y+CH-4}`; }
     return `M${L.x+CW/2+FR} ${L.y+PY} L${R.x+CW/2-FR} ${R.y+PY}`;
   }
   const C = cur[l.c]; if (!C) return '';
   let ox, oy;
   if (l.type === 'couple'){
     const B = cur[l.b]; if (!B) return '';
-    ox = (A.x + B.x)/2 + CW/2; oy = (A.y + B.y)/2 + PY + 6;
+    ox = (A.x + B.x)/2 + CW/2; oy = farCouple(A, B) ? Math.max(A.y, B.y) + CH + 12 : (A.y + B.y)/2 + PY + 6;
   } else { ox = A.x + CW/2; oy = A.y + CH; }
   const cx = C.x + CW/2, cy = C.y, my = cy - 26 - Math.min(famLane[l.fam] || 0, 4) * 15;
   return `M${ox} ${oy} V${my} H${cx} V${cy}`;
@@ -973,6 +1114,13 @@ function drawGens(){
     <text class="gen-num" x="${x}" y="${y+PY+12}">${num(y)}</text>
     <line class="gen-rule" x1="${x-74}" x2="${x}" y1="${y+PY+22}" y2="${y+PY+22}"/>
     <text class="gen-cap" x="${x}" y="${y+PY+40}">поколение</text>`).join('');
+  if (view === 'rod'){
+    const topY = Math.min(...rows);
+    const sideX = sd => { const xs = ids.filter(i => rodSide[i] === sd).map(i => target[i].x + CW/2); return xs.length ? (Math.min(...xs) + Math.max(...xs))/2 : null; };
+    const lx = sideX('L'), rx = sideX('R');
+    g.innerHTML += (lx !== null ? `<text class="side-cap" x="${lx}" y="${topY-34}" fill="#1d3cff">Родня отца</text>` : '') +
+                   (rx !== null ? `<text class="side-cap" x="${rx}" y="${topY-34}" fill="#e0352b">Родня матери</text>` : '');
+  }
 }
 
 let animating = false;
@@ -993,7 +1141,7 @@ function tick(){
     if (l.type === 'sibg' && l.first){ const bus = sibBus(l); const q = g.querySelector('.qmark'); if (q && bus) q.setAttribute('transform', `translate(${bus.mid} ${bus.y})`); }
     if (l.type === 'spouse'){
       const A = cur[l.a], B = cur[l.b];
-      if (A && B) g.querySelector('.heart').setAttribute('transform', `translate(${(A.x+B.x)/2+CW/2} ${(A.y+B.y)/2+PY})`);
+      if (A && B) g.querySelector('.heart').setAttribute('transform', `translate(${(A.x+B.x)/2+CW/2} ${farCouple(A, B) ? Math.max(A.y, B.y) + CH + 12 : (A.y+B.y)/2+PY})`);
     }
   });
   if (moving) requestAnimationFrame(tick); else animating = false;
@@ -1020,7 +1168,7 @@ function fit(smooth = true){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
   ids.forEach(id => { const t = target[id]; x0=Math.min(x0,t.x); y0=Math.min(y0,t.y); x1=Math.max(x1,t.x+CW); y1=Math.max(y1,t.y+CH); });
   x0 -= view === 'ped' ? 190 : 100; // место для подписей рядов
-  if (view === 'ped') y0 -= 50;
+  if (view !== 'all') y0 -= 50;
   const top = 80, pad = 30, W = innerWidth - pad*2, H = innerHeight - top - pad - 60;
   sc = clamp(Math.min(W/(x1-x0), H/(y1-y0)), .12, 1.1);
   tx = innerWidth/2 - ((x0+x1)/2)*sc; ty = top + H/2 + 10 - ((y0+y1)/2)*sc;
@@ -1102,7 +1250,7 @@ function openDetails(id){
     ${dates ? `<div class="d-dates">${dates}</div>` : '<div></div>'}
     ${p.note ? `<div class="d-note">${esc(p.note)}</div>` : '<div></div>'}
     <div class="d-rel">${rel.map(([rid, t]) => `<span class="chip" data-go="${rid}">${t}: ${esc(P[rid].first || P[rid].last || '—')}</span>`).join('')}</div>
-    <div class="grid2"><button class="btn full" id="dPed">🌳 Древо предков: ${esc(p.first || p.last || '')} в центре</button></div>
+    <div class="grid2"><button class="btn full" id="dPed">🌳 Поставить в центр древа: ${esc(p.first || p.last || '')}</button></div>
     <div class="grid2 edit-only">
       <button class="btn" data-a="parent" ${canParent?'':'disabled'}>↑ Родитель</button>
       <button class="btn" data-a="child">↓ Ребёнок</button>
@@ -1112,7 +1260,7 @@ function openDetails(id){
       <button class="btn danger" data-a="del">Удалить</button>
     </div></div>`);
   body.querySelectorAll('[data-go]').forEach(c => c.onclick = () => openDetails(c.dataset.go));
-  $('#dPed').onclick = () => { closeSheet(); setView('ped', id); };
+  $('#dPed').onclick = () => { closeSheet(); if (id !== pedCenter()) centerStack.push(pedCenter()); setView(view === 'all' ? 'rod' : view, id); };
   body.querySelectorAll('[data-a]').forEach(b => b.onclick = ev => {
     ripple(ev, b);
     const a = b.dataset.a;
@@ -1507,6 +1655,7 @@ function openUnlock(){
   $('#pwNo').onclick = closeSheet;
 }
 
+$('#backChip').onclick = () => { const prev = centerStack.pop(); if (prev && P[prev]) setView(view, prev); else updateViewSwitch(); };
 $('#viewSw').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.v !== view) setView(b.dataset.v); });
 $('#cloud').onclick = e => { ripple(e, e.currentTarget); openCloud(); };
 cloudIdle();
