@@ -46,6 +46,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .med{fill:var(--cobalt);stroke:var(--paper);stroke-width:2.5;transition:r .15s}
 .heart:hover .med{r:8}
 .rg{display:none}
+.link.sibg{stroke:var(--grey);stroke-dasharray:5 4;stroke-width:1.5}
+.qmark circle{fill:var(--paper);stroke:var(--grey);stroke-width:1.5}
+.qmark text{font:600 12px var(--text);fill:var(--grey);text-anchor:middle}
 .gen-num{font-family:var(--disp);font-size:44px;font-weight:700;fill:var(--cobalt);text-anchor:end}
 .gen-cap{font-family:var(--text);font-size:13px;fill:var(--grey);text-anchor:end}
 .gen-rule{stroke:var(--ink);stroke-width:1}
@@ -297,6 +300,7 @@ function normalize(d){
   Object.values(d).forEach(p => {
     p.parents = Array.isArray(p.parents) ? p.parents : [];
     p.spouse = p.spouse || '';
+    p.sg = p.sg || '';
     ['last','first','middle','birth','death','note','photo','sex'].forEach(k => p[k] = p[k] || '');
   });
   return d;
@@ -544,12 +548,14 @@ function layout(){
     rev.forEach(c => par(c).forEach(q => up(q, gen[c] - 1)));
     // 2) супруги — в одном ряду (тот, кто ниже, поднимается)
     ids.forEach(i => { const s2 = P[i].spouse; if (s2 && P[s2]) up(i, gen[s2]); });
+    // 2б) братья и сёстры без указанных родителей — в одном ряду
+    ids.forEach(i => { const g2 = P[i].sg; if (g2) ids.forEach(j => { if (j !== i && P[j].sg === g2) up(i, gen[j]); }); });
     // 3) ребёнок — сразу под родителями (не висит ниже, чем нужно)
     order.forEach(c => { const ps = par(c); if (ps.length) up(c, Math.max(...ps.map(q => gen[q])) + 1); });
     if (!ch) break;
   }
   // одиночки без связей — в верхний ряд
-  const lone = i => !par(i).length && !kids[i].length && !(P[i].spouse && P[P[i].spouse]);
+  const lone = i => !par(i).length && !kids[i].length && !(P[i].spouse && P[P[i].spouse]) && !ids.some(j => j !== i && P[i].sg && P[j].sg === P[i].sg);
   const top = Math.min(...ids.filter(i => !lone(i)).map(i => gen[i]), 0);
   ids.forEach(i => { if (lone(i)) gen[i] = top; });
   const minGen = Math.min(...ids.map(i => gen[i]));
@@ -586,9 +592,17 @@ function layout(){
     u.owner = links[0].pu; u.via = links[0].via; u.ext = links.slice(1);
     u.owner.kids.push(u);
   });
+  const groups = {};
+  units.forEach(u => { if (u.owner) return; u.m.forEach(x => { const g2 = P[x].sg; if (g2 && !par(x).length) (groups[g2] = groups[g2] || new Map()).set(u, x); }); });
+  Object.values(groups).forEach(mp => {
+    if (mp.size < 2) return;
+    const V = {id: units.length, m: [], kids: [], ext: [], owner: null, via: null, virtual: true};
+    mp.forEach((x, u) => { u.owner = V; u.via = x; V.kids.push(u); });
+    units.push(V);
+  });
 
   /* ---- 3. размеры веток (снизу вверх) ---- */
-  const W = u => u.m.length*CW + (u.m.length-1)*SG;
+  const W = u => u.m.length ? u.m.length*CW + (u.m.length-1)*SG : 0;
   const sw = u => {
     if (u.sw != null) return u.sw;
     u.sw = W(u); // защита от петель
@@ -613,7 +627,7 @@ function layout(){
     // в паре: «свой» ребёнок ближе к братьям и сёстрам, супруг — к краю
     if (u.m.length === 2 && u.via){
       const inlaw = u.m.find(m => m !== u.via);
-      const d = u.ext.reduce((a, e) => a + Math.sign(tIdx(e.pu) - tIdx(u)), 0) || (side === 'left' ? -1 : 1);
+      const d = u.ext.reduce((a, e) => a + Math.sign(tIdx(e.pu) - tIdx(u)), 0) + grpDir(u, [inlaw]) || (side === 'left' ? -1 : 1);
       u.m = d < 0 ? [inlaw, u.via] : [u.via, inlaw];
     }
     const w = W(u);
@@ -631,10 +645,14 @@ function layout(){
   const collect = (u, r) => { treeOf.set(u, r); u.kids.forEach(k => collect(k, r)); };
   roots.forEach(r => collect(r, r));
   const size = r => units.filter(u => treeOf.get(u) === r).length;
-  const linked = (r1, r2) => units.some(u => (treeOf.get(u) === r1 && u.ext.some(e => treeOf.get(e.pu) === r2)) || (treeOf.get(u) === r2 && u.ext.some(e => treeOf.get(e.pu) === r1)));
+  const sgOf = r => new Set(units.filter(u => treeOf.get(u) === r).flatMap(u => u.m.map(x => P[x].sg).filter(Boolean)));
+  const linked = (r1, r2) => units.some(u => (treeOf.get(u) === r1 && u.ext.some(e => treeOf.get(e.pu) === r2)) || (treeOf.get(u) === r2 && u.ext.some(e => treeOf.get(e.pu) === r1)))
+    || [...sgOf(r1)].some(g2 => sgOf(r2).has(g2));
   const left = [...roots].sort((a, b) => size(b) - size(a) || a.id - b.id), orderR = [];
   while (left.length){
-    let idx = orderR.length ? left.findIndex(r => orderR.some(o => linked(o, r))) : -1;
+    // сначала — братья и сёстры без родителей (им нужно стоять вплотную), потом остальная родня
+    let idx = orderR.length ? left.findIndex(r => orderR.some(o => [...sgOf(o)].some(g2 => sgOf(r).has(g2)))) : -1;
+    if (idx < 0 && orderR.length) idx = left.findIndex(r => orderR.some(o => linked(o, r)));
     if (idx < 0) idx = 0;
     orderR.push(left.splice(idx, 1)[0]);
   }
@@ -642,7 +660,8 @@ function layout(){
   const tPos = new Map(orderR.map((r, i) => [r, i]));
   const tIdx = u => tPos.get(treeOf.get(u)) ?? 0;
   const dirMemo = new Map();
-  const ownDir = u => u.ext.reduce((a, e) => a + Math.sign(tIdx(e.pu) - tIdx(u)), 0)
+  const grpDir = (u, members) => members.reduce((a, x) => a + (P[x].sg ? units.reduce((b, o) => b + (o !== u && o.m.some(y => y !== x && P[y].sg === P[x].sg) ? Math.sign(tIdx(o) - tIdx(u)) : 0), 0) : 0), 0);
+  const ownDir = u => grpDir(u, u.m) + u.ext.reduce((a, e) => a + Math.sign(tIdx(e.pu) - tIdx(u)), 0)
     + units.reduce((a, o) => a + (o.ext.some(e => e.pu === u) ? Math.sign(tIdx(o) - tIdx(u)) : 0), 0);
   const subDir = u => { if (dirMemo.has(u)) return dirMemo.get(u); dirMemo.set(u, 0); const v = ownDir(u) + u.kids.reduce((a, k) => a + subDir(k), 0); dirMemo.set(u, v); return v; };
 
@@ -662,7 +681,21 @@ function layout(){
       const pc = (pos[e.pu.m[0]].x + pos[e.pu.m[e.pu.m.length-1]].x)/2 + CW/2;
       shift = Math.max(shift, pos[e.via].x + CW/2 - pc);
     }));
+    mine.forEach(x => {
+      if (!P[x].sg) return;
+      Object.keys(pos).forEach(y => { if (!mine.includes(y) && y !== x && P[y].sg === P[x].sg) shift = Math.max(shift, pos[y].x + CW + GAP - pos[x].x); });
+    });
     mine.forEach(id => { pos[id].x += shift; const g = gen[id]; rowRight[g] = Math.max(rowRight[g] ?? -Infinity, pos[id].x + CW); });
+  });
+  // страховка: если данные противоречивы, карточки в ряду всё равно не наезжают
+  const byRow = {};
+  Object.keys(pos).forEach(id => (byRow[pos[id].y] = byRow[pos[id].y] || []).push(id));
+  Object.values(byRow).forEach(list => {
+    list.sort((a, b) => pos[a].x - pos[b].x);
+    for (let k = 1; k < list.length; k++){
+      const min = pos[list[k-1]].x + CW + 24;
+      if (pos[list[k]].x < min) pos[list[k]].x = min;
+    }
   });
   return {pos, gen};
 }
@@ -674,6 +707,12 @@ function computeLinks(){
     if (pa.length === 2 && P[pa[0]].spouse === pa[1]) L.push({key:'c:'+p.id, type:'couple', a:pa[0], b:pa[1], c:p.id});
     else pa.forEach(q => L.push({key:'c:'+p.id+':'+q, type:'single', a:q, c:p.id}));
     if (p.spouse && P[p.spouse] && p.id < p.spouse) L.push({key:'s:'+p.id+':'+p.spouse, type:'spouse', a:p.id, b:p.spouse});
+  });
+  const grp = {};
+  Object.values(P).forEach(p => { if (p.sg && !p.parents.some(q => P[q])) (grp[p.sg] = grp[p.sg] || []).push(p.id); });
+  Object.entries(grp).forEach(([g2, mem]) => {
+    if (mem.length < 2) return;
+    mem.forEach((id, i) => L.push({key:'g:'+g2+':'+id, type:'sibg', a:id, c:id, group:mem, first: i === 0}));
   });
   return L;
 }
@@ -696,8 +735,8 @@ function years(p){
 }
 const plural = (n, one, few, many) => { const m10 = n % 10, m100 = n % 100; return n + ' ' + (m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many); };
 function siblingsOf(id){
-  const ps = P[id].parents.filter(q => P[q]);
-  return Object.values(P).filter(x => x.id !== id && ps.some(q => x.parents.includes(q)));
+  const ps = P[id].parents.filter(q => P[q]), g2 = P[id].sg;
+  return Object.values(P).filter(x => x.id !== id && (ps.some(q => x.parents.includes(q)) || (g2 && x.sg === g2)));
 }
 function siblingsText(id){
   const sb = siblingsOf(id); if (!sb.length) return '';
@@ -708,6 +747,7 @@ function siblingsText(id){
 function fullName(p){ return [p.last, p.first, p.middle].filter(Boolean).join(' ') || 'Без имени'; }
 
 /* ================== вид «Древо предков» ================== */
+var vis_;
 let view = 'ped', center = '', pedSide = {}, pedDepth = {};
 try { view = localStorage.getItem(KEY + '.view') || 'ped'; center = localStorage.getItem(KEY + '.center') || ''; } catch {}
 function autoCenter(){
@@ -768,7 +808,7 @@ function updateViewSwitch(){
 function render(opts = {}){
   const isPed = view === 'ped' && Object.keys(P).length;
   target = isPed ? pedLayout(pedCenter()) : layout().pos;
-  const vis = new Set(Object.keys(target));
+  const vis = new Set(Object.keys(target)); vis_ = vis;
   // новые и обновлённые карточки
   const order = [...vis].sort((a,b) => target[a].y - target[b].y || target[a].x - target[b].x);
   let n = 0;
@@ -807,6 +847,10 @@ function render(opts = {}){
     if (linkEls[l.key]) return;
     const g = document.createElementNS(NS, 'g');
     const anim = firstRender ? '' : ' new';
+    if (l.type === 'sibg'){
+      g.innerHTML = `<path class="link sibg"/>` + (l.first ? `<g class="qmark"><title>Родители не указаны</title><circle r="9"/><text y="4">?</text></g>` : '');
+      svg.appendChild(g); linkEls[l.key] = g; return;
+    }
     g.innerHTML = `<path class="link${anim}" pathLength="1"/>` + (l.type === 'spouse'
       ? `<g class="heart"><title>Пара</title><circle class="hit" r="17"/><circle class="med" r="6"/></g>` : '');
     if (l.type === 'spouse') g.querySelector('.heart').addEventListener('click', () => { if (!dragged) openCouple(l.a, l.b); });
@@ -820,9 +864,19 @@ function render(opts = {}){
   if (firstRender){ fit(false); firstRender = false; }
 }
 
-const PY = 44, FR = 44; // центр портрета по высоте, полуширина рамки
+const PY = 44, FR = 44;
+function sibBus(l){
+  const mem = l.group.filter(id => cur[id] && (typeof vis_ === 'undefined' || vis_.has(id)));
+  if (mem.length < 2) return null;
+  const xs = mem.map(id => cur[id].x + CW/2);
+  return {mid: (Math.min(...xs) + Math.max(...xs))/2, y: cur[l.a].y - 30};
+} // центр портрета по высоте, полуширина рамки
 function pathFor(l){
   const A = cur[l.a]; if (!A) return '';
+  if (l.type === 'sibg'){
+    const bus = sibBus(l); if (!bus) return '';
+    return `M${A.x+CW/2} ${A.y} V${bus.y} H${bus.mid}`;
+  }
   if (l.type === 'spouse'){
     const B = cur[l.b]; if (!B) return '';
     const [L, R] = A.x < B.x ? [A, B] : [B, A];
@@ -844,7 +898,7 @@ function assignLanes(){
   famLane = {};
   const fams = {};
   links.forEach(l => {
-    if (l.type === 'spouse') return;
+    if (l.type === 'spouse' || l.type === 'sibg') return;
     const f = famOf(l); l.fam = f;
     const A = target[l.a], C = target[l.c]; if (!A || !C) return;
     const ox = l.type === 'couple' && target[l.b] ? (A.x + target[l.b].x)/2 + CW/2 : A.x + CW/2;
@@ -875,6 +929,7 @@ let famColor = {};
 function paintFamilies(){
   const sideCol = id => view === 'ped' ? (pedSide[id] === 'L' ? '#1d3cff' : pedSide[id] === 'R' ? '#e0352b' : '#000') : null;
   links.forEach(l => {
+    if (l.type === 'sibg') return;
     if (view === 'ped'){
       const g = linkEls[l.key]; if (!g) return;
       if (l.type === 'spouse') g.querySelector('.med').style.fill = pedSide[l.a] !== pedSide[l.b] || sideCol(l.a) === '#000' ? '#000' : sideCol(l.a);
@@ -935,6 +990,7 @@ function tick(){
     const g = linkEls[l.key]; if (!g) return;
     const d = pathFor(l);
     g.querySelector('path.link').setAttribute('d', d);
+    if (l.type === 'sibg' && l.first){ const bus = sibBus(l); const q = g.querySelector('.qmark'); if (q && bus) q.setAttribute('transform', `translate(${bus.mid} ${bus.y})`); }
     if (l.type === 'spouse'){
       const A = cur[l.a], B = cur[l.b];
       if (A && B) g.querySelector('.heart').setAttribute('transform', `translate(${(A.x+B.x)/2+CW/2} ${(A.y+B.y)/2+PY})`);
@@ -1036,8 +1092,7 @@ function openDetails(id){
   p.parents.filter(q=>P[q]).forEach(q => rel.push([q, P[q].sex==='f'?'Мать':P[q].sex==='m'?'Отец':'Родитель']));
   if (p.spouse && P[p.spouse]) rel.push([p.spouse, P[p.spouse].sex==='f'?'Супруга':P[p.spouse].sex==='m'?'Супруг':'Супруг(а)']);
   Object.values(P).filter(c => c.parents.includes(id)).forEach(c => rel.push([c.id, c.sex==='f'?'Дочь':c.sex==='m'?'Сын':'Ребёнок']));
-  const myPar = p.parents.filter(q => P[q]);
-  Object.values(P).filter(s => s.id !== id && myPar.some(q => s.parents.includes(q))).forEach(s => rel.push([s.id, s.sex==='f'?'Сестра':s.sex==='m'?'Брат':'Брат/сестра']));
+  siblingsOf(id).forEach(s => rel.push([s.id, s.sex==='f'?'Сестра':s.sex==='m'?'Брат':'Брат/сестра']));
   const dates = p.death ? `${esc(p.birth || '?')} – ${esc(p.death)}` : (p.birth ? `род. ${esc(p.birth)}` : '');
   const canParent = p.parents.filter(q=>P[q]).length < 2, canSpouse = !(p.spouse && P[p.spouse]);
   openSheet(`<div class="stag">
@@ -1143,6 +1198,13 @@ function ancestors(id){
   }
   return out;
 }
+function joinSiblings(a, b){
+  const A = P[a], B = P[b];
+  const g2 = A.sg || B.sg || ('g' + Math.random().toString(36).slice(2, 8));
+  const old = [A.sg, B.sg].filter(v => v && v !== g2);
+  Object.values(P).forEach(o => { if (old.includes(o.sg)) o.sg = g2; });
+  A.sg = g2; B.sg = g2;
+}
 function linkExisting(rel, of, x){
   const C = P[of], X = P[x];
   if (rel === 'parent'){
@@ -1160,21 +1222,27 @@ function linkExisting(rel, of, x){
       if (ps.length === 1 && (ps[0] === of || ps[0] === x)) c.parents = [of, x];
     });
   } else if (rel === 'sibling'){
-    X.parents = C.parents.filter(q => P[q] && q !== x);
+    if (C.parents.some(q => P[q])) X.parents = C.parents.filter(q => P[q] && q !== x);
+    else joinSiblings(of, x);
+  }
+  if (rel === 'parent' && C.sg){ // новый родитель — общий для братьев и сестёр без родителей
+    Object.values(P).forEach(o => { if (o.id !== of && o.sg === C.sg && !o.parents.some(q => P[q])) o.parents = [...C.parents]; });
   }
 }
 function eligible(rel, of){
   const C = P[of], desc = descendants(of), anc = ancestors(of);
   const sib = new Set(Object.values(P).filter(x => C.parents.some(q => P[q] && x.parents.includes(q))).map(x => x.id));
+  const near = id => desc.has(id) || anc.has(id);
   return Object.values(P).filter(x => {
     if (x.id === of || x.id === C.spouse) return false;
+    if (x.spouse && P[x.spouse] && near(x.spouse) && rel !== 'spouse') return false; // зять, невестка, отчим и т.п.
     if ((rel === 'parent' || rel === 'child') && sib.has(x.id)) return false;
     if (rel === 'parent') return !desc.has(x.id) && !C.parents.includes(x.id);
     if (rel === 'child') return !anc.has(x.id) && !x.parents.includes(of);
     if (rel === 'spouse') return !(x.spouse && P[x.spouse]) && !anc.has(x.id) && !desc.has(x.id);
     if (rel === 'sibling'){
-      const same = C.parents.length && C.parents.every(q => x.parents.includes(q)) && x.parents.length === C.parents.length;
-      return !anc.has(x.id) && !desc.has(x.id) && !same;
+      const already = siblingsOf(of).some(o => o.id === x.id);
+      return !anc.has(x.id) && !desc.has(x.id) && !already;
     }
     return false;
   });
@@ -1183,17 +1251,6 @@ const relTitle = {parent:'Добавить родителя', child:'Добав�
 function openPicker(rel, of){
   if (!canEdit) return;
   const C = P[of];
-  if (rel === 'sibling' && !C.parents.filter(q => P[q]).length){
-    openSheet(`<div class="stag">
-      <div class="lock-ic">👪</div>
-      <div class="h3" style="margin-bottom:6px">Нужен общий родитель</div>
-      <div style="text-align:center;color:var(--mute);font-size:14px;line-height:1.5">Брат и сестра связываются через родителей. У «${esc(fullName(C))}» пока нет родителей в древе — добавьте хотя бы одного (можно только имя), и тогда появится брат или сестра.</div>
-      <div class="grid2"><button class="btn" id="sbBack">Назад</button><button class="btn gold" id="sbPar">↑ Добавить родителя</button></div>
-    </div>`);
-    $('#sbBack').onclick = () => openDetails(of);
-    $('#sbPar').onclick = () => openPicker('parent', of);
-    return;
-  }
   const list = eligible(rel, of);
   openSheet(`<div class="stag">
     <div class="h3">${relTitle[rel]}<div style="font-size:14px;font-family:Manrope;color:var(--mute);margin-top:2px">для: ${rel === 'child' && C.spouse && P[C.spouse] ? esc(shortName(C)) + ' ♥ ' + esc(shortName(P[C.spouse])) : esc(fullName(C))}</div></div>
@@ -1318,6 +1375,7 @@ function saveForm({id, rel, of}){
   P[np.id] = np;
   if (rel === 'spouse' || rel === 'parent') linkExisting(rel, of, np.id);
   if (chosen) np.parents = chosen;
+  if (rel === 'sibling' && !np.parents.length && !P[of].parents.some(q => P[q])) joinSiblings(of, np.id);
   const from = of || np.parents[0];
   save(); render(from ? {spawn:{[np.id]: from}} : {});
   closeSheet();
