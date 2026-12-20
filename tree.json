@@ -78,7 +78,9 @@
  },
  "pvrpndwl": {
   "id": "pvrpndwl",
-  "parents": [],
+  "parents": [
+   "p4vr0ki8"
+  ],
   "spouse": "p5c9um17",
   "last": "Павлова",
   "first": "Виолетта",
@@ -354,6 +356,19 @@
   "first": "Тамара",
   "middle": "",
   "birth": "15.08",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "p4vr0ki8": {
+  "id": "p4vr0ki8",
+  "parents": [],
+  "spouse": "",
+  "last": "Тамазлыкарь",
+  "first": "Ирина",
+  "middle": "Михайловна",
+  "birth": "08.07.1949",
   "death": "",
   "note": "",
   "sex": "f",
