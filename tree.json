@@ -142,7 +142,9 @@
  },
  "paxbkwnq": {
   "id": "paxbkwnq",
-  "parents": [],
+  "parents": [
+   "p7wrh3u4"
+  ],
   "spouse": "p1om680m",
   "last": "Валиуллин",
   "first": "Эмиль",
@@ -532,6 +534,19 @@
   "spouse": "",
   "last": "Косаченко",
   "first": "Феодосий",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "p7wrh3u4": {
+  "id": "p7wrh3u4",
+  "parents": [],
+  "spouse": "",
+  "last": "Валиуллин",
+  "first": "Рамис",
   "middle": "",
   "birth": "",
   "death": "",
