@@ -1142,7 +1142,7 @@
    "p97rmfpi",
    "pda06hox"
   ],
-  "spouse": "",
+  "spouse": "pdnbd27e",
   "last": "Плешко",
   "first": "Оксана",
   "middle": "",
@@ -1150,6 +1150,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pdnbd27e": {
+  "id": "pdnbd27e",
+  "parents": [],
+  "spouse": "puwbosf8",
+  "last": "",
+  "first": "Андрей",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
