@@ -1464,5 +1464,20 @@
   "note": "",
   "sex": "",
   "photo": ""
+ },
+ "p8omexbk": {
+  "id": "p8omexbk",
+  "parents": [
+   "pyavp0z4"
+  ],
+  "spouse": "",
+  "last": "Платон",
+  "first": "Валентин",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
