@@ -1419,5 +1419,20 @@
   "note": "СПБ",
   "sex": "m",
   "photo": ""
+ },
+ "pkkun6ae": {
+  "id": "pkkun6ae",
+  "parents": [
+   "pcxycibr"
+  ],
+  "spouse": "",
+  "last": "Ботнарь",
+  "first": "Елена",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
