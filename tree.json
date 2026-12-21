@@ -867,5 +867,20 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pukygupx": {
+  "id": "pukygupx",
+  "parents": [
+   "p072qrk4"
+  ],
+  "spouse": "",
+  "last": "Маковей",
+  "first": "Владимир",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
