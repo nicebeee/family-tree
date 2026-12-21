@@ -1081,7 +1081,7 @@
    "pa5mh78l",
    "pk2k4vw4"
   ],
-  "spouse": "",
+  "spouse": "pda06hox",
   "last": "Гаврилашенко",
   "first": "Люба",
   "middle": "",
@@ -1110,11 +1110,25 @@
  "p5ieu70o": {
   "id": "p5ieu70o",
   "parents": [
-   "p97rmfpi"
+   "p97rmfpi",
+   "pda06hox"
   ],
   "spouse": "",
   "last": "Плешко",
   "first": "Сергей",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
+ },
+ "pda06hox": {
+  "id": "pda06hox",
+  "parents": [],
+  "spouse": "p97rmfpi",
+  "last": "Плешко",
+  "first": "Федор",
   "middle": "",
   "birth": "",
   "death": "",
