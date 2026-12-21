@@ -1689,5 +1689,21 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pylw314a": {
+  "id": "pylw314a",
+  "parents": [
+   "pad2vmpk",
+   "pcc3azfi"
+  ],
+  "spouse": "",
+  "last": "Павлов",
+  "first": "Михаил",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
