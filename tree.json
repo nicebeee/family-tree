@@ -882,5 +882,20 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pvasyshh": {
+  "id": "pvasyshh",
+  "parents": [
+   "pryfe3gd"
+  ],
+  "spouse": "",
+  "last": "Маковей",
+  "first": "Алла",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
