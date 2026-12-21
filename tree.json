@@ -837,5 +837,20 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "ptnx3msb": {
+  "id": "ptnx3msb",
+  "parents": [
+   "pitjnpm4"
+  ],
+  "spouse": "",
+  "last": "Малаштян",
+  "first": "Владимир",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
