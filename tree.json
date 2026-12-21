@@ -323,7 +323,7 @@
   "parents": [
    "p6y2ef1h"
   ],
-  "spouse": "",
+  "spouse": "ptnk5izw",
   "last": "Косаченко",
   "first": "Михаил",
   "middle": "Александрович",
@@ -1239,6 +1239,19 @@
   "death": "",
   "note": "",
   "sex": "",
+  "photo": ""
+ },
+ "ptnk5izw": {
+  "id": "ptnk5izw",
+  "parents": [],
+  "spouse": "pqxi8xck",
+  "last": "Аркан",
+  "first": "Оксана",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
   "photo": ""
  }
 }
