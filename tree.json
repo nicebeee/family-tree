@@ -1077,7 +1077,10 @@
  },
  "pg8k659c": {
   "id": "pg8k659c",
-  "parents": [],
+  "parents": [
+   "pa5mh78l",
+   "pk2k4vw4"
+  ],
   "spouse": "",
   "last": "Гаврилашенко",
   "first": "Люба",
