@@ -273,7 +273,7 @@
    "p577r1kd",
    "pz5m38me"
   ],
-  "spouse": "",
+  "spouse": "pbka9bh6",
   "last": "Косаченко",
   "first": "Ольга",
   "middle": "Ивановна",
@@ -1328,6 +1328,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pbka9bh6": {
+  "id": "pbka9bh6",
+  "parents": [],
+  "spouse": "p1vp31dq",
+  "last": "Крупко",
+  "first": "Анатолий",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
