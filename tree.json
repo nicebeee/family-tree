@@ -662,5 +662,20 @@
   "sex": "f",
   "photo": "",
   "sg": "g81w0q5"
+ },
+ "pnijagjp": {
+  "id": "pnijagjp",
+  "parents": [
+   "pitjnpm4"
+  ],
+  "spouse": "",
+  "last": "Ремишовская",
+  "first": "Татьяна",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
