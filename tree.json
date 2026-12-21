@@ -1651,7 +1651,7 @@
    "pe64n1y8",
    "pn8fb3rs"
   ],
-  "spouse": "",
+  "spouse": "pcc3azfi",
   "last": "Павлов",
   "first": "Александр",
   "middle": "",
@@ -1659,6 +1659,19 @@
   "death": "",
   "note": "",
   "sex": "m",
+  "photo": ""
+ },
+ "pcc3azfi": {
+  "id": "pcc3azfi",
+  "parents": [],
+  "spouse": "pad2vmpk",
+  "last": "",
+  "first": "Родика",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
   "photo": ""
  }
 }
