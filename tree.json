@@ -70,7 +70,8 @@
  "pcgazc22": {
   "id": "pcgazc22",
   "parents": [
-   "pk2k4vw4"
+   "pk2k4vw4",
+   "pa5mh78l"
   ],
   "spouse": "px3xosgp",
   "last": "Гаврилашенко",
@@ -629,7 +630,8 @@
   "death": "1998",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pitjnpm4": {
   "id": "pitjnpm4",
@@ -693,7 +695,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pvvedusg": {
   "id": "pvvedusg",
@@ -706,7 +709,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "p072qrk4": {
   "id": "p072qrk4",
@@ -753,7 +757,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pr6lz2hb": {
   "id": "pr6lz2hb",
@@ -766,7 +771,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pbkb8p3y": {
   "id": "pbkb8p3y",
@@ -781,7 +787,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pnqfwwzz": {
   "id": "pnqfwwzz",
@@ -797,7 +804,8 @@
   "death": "",
   "note": "",
   "sex": "",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pj9ctexr": {
   "id": "pj9ctexr",
@@ -813,7 +821,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "p405jwad": {
   "id": "p405jwad",
@@ -828,7 +837,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pa9y0rjq": {
   "id": "pa9y0rjq",
@@ -844,7 +854,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "ptnx3msb": {
   "id": "ptnx3msb",
@@ -859,7 +870,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pk3wu3q3": {
   "id": "pk3wu3q3",
@@ -874,7 +886,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pukygupx": {
   "id": "pukygupx",
@@ -889,7 +902,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pvasyshh": {
   "id": "pvasyshh",
@@ -904,7 +918,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pr4o1wfw": {
   "id": "pr4o1wfw",
@@ -919,7 +934,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pc2fzo8x": {
   "id": "pc2fzo8x",
@@ -934,7 +950,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pgybwe96": {
   "id": "pgybwe96",
@@ -947,7 +964,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pwiduh54": {
   "id": "pwiduh54",
@@ -962,7 +980,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pp0nk4ds": {
   "id": "pp0nk4ds",
@@ -977,7 +996,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pdiw77l7": {
   "id": "pdiw77l7",
@@ -992,7 +1012,8 @@
   "death": "",
   "note": "",
   "sex": "m",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pmsn39pd": {
   "id": "pmsn39pd",
@@ -1007,7 +1028,8 @@
   "death": "",
   "note": "",
   "sex": "f",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pqp7hx4y": {
   "id": "pqp7hx4y",
@@ -1022,12 +1044,13 @@
   "death": "",
   "note": "",
   "sex": "",
-  "photo": ""
+  "photo": "",
+  "sg": ""
  },
  "pk2k4vw4": {
   "id": "pk2k4vw4",
   "parents": [],
-  "spouse": "",
+  "spouse": "pa5mh78l",
   "last": "Думитришку",
   "first": "Ольга",
   "middle": "",
@@ -1035,6 +1058,20 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": "",
+  "sg": ""
+ },
+ "pa5mh78l": {
+  "id": "pa5mh78l",
+  "parents": [],
+  "spouse": "pk2k4vw4",
+  "last": "Гаврилашенко",
+  "first": "Михаил",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
