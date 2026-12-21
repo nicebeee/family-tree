@@ -668,7 +668,7 @@
   "parents": [
    "pitjnpm4"
   ],
-  "spouse": "",
+  "spouse": "pvvedusg",
   "last": "Ремишовская",
   "first": "Татьяна",
   "middle": "",
@@ -676,6 +676,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pvvedusg": {
+  "id": "pvvedusg",
+  "parents": [],
+  "spouse": "pnijagjp",
+  "last": "Ремишовский",
+  "first": "Владимир",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
