@@ -1494,5 +1494,20 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "ph7c3ule": {
+  "id": "ph7c3ule",
+  "parents": [
+   "pyavp0z4"
+  ],
+  "spouse": "",
+  "last": "Платон",
+  "first": "Вера",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
