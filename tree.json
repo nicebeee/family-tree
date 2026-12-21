@@ -1113,7 +1113,7 @@
    "p97rmfpi",
    "pda06hox"
   ],
-  "spouse": "",
+  "spouse": "ptytqkrc",
   "last": "Плешко",
   "first": "Сергей",
   "middle": "",
@@ -1206,6 +1206,19 @@
   "spouse": "",
   "last": "",
   "first": "дочка",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
+ },
+ "ptytqkrc": {
+  "id": "ptytqkrc",
+  "parents": [],
+  "spouse": "p5ieu70o",
+  "last": "",
+  "first": "Алена",
   "middle": "",
   "birth": "",
   "death": "",
