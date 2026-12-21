@@ -759,5 +759,20 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pbkb8p3y": {
+  "id": "pbkb8p3y",
+  "parents": [
+   "pgw8h905"
+  ],
+  "spouse": "",
+  "last": "Балан",
+  "first": "Евгения",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
