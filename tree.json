@@ -69,7 +69,9 @@
  },
  "pcgazc22": {
   "id": "pcgazc22",
-  "parents": [],
+  "parents": [
+   "pk2k4vw4"
+  ],
   "spouse": "px3xosgp",
   "last": "Гаврилашенко",
   "first": "Юрий",
@@ -1020,6 +1022,19 @@
   "death": "",
   "note": "",
   "sex": "",
+  "photo": ""
+ },
+ "pk2k4vw4": {
+  "id": "pk2k4vw4",
+  "parents": [],
+  "spouse": "",
+  "last": "Думитришку",
+  "first": "Ольга",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
   "photo": ""
  }
 }
