@@ -394,7 +394,9 @@
  },
  "plnj5r4o": {
   "id": "plnj5r4o",
-  "parents": [],
+  "parents": [
+   "pgybwe96"
+  ],
   "spouse": "p4vr0ki8",
   "last": "Тамазлыкарь",
   "first": "Тудор",
@@ -646,7 +648,9 @@
  },
  "p4038tvu": {
   "id": "p4038tvu",
-  "parents": [],
+  "parents": [
+   "pgybwe96"
+  ],
   "spouse": "",
   "last": "Тамазлыкарь",
   "first": "Елеонора",
@@ -660,7 +664,9 @@
  },
  "pxxi9r2u": {
   "id": "pxxi9r2u",
-  "parents": [],
+  "parents": [
+   "pgybwe96"
+  ],
   "spouse": "",
   "last": "Тамазлыкарь",
   "first": "Люба",
@@ -926,6 +932,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pgybwe96": {
+  "id": "pgybwe96",
+  "parents": [],
+  "spouse": "",
+  "last": "Тамазлыкарь",
+  "first": "Герасим",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
