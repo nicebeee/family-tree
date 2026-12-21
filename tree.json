@@ -790,5 +790,21 @@
   "note": "",
   "sex": "",
   "photo": ""
+ },
+ "pj9ctexr": {
+  "id": "pj9ctexr",
+  "parents": [
+   "pmq4yrau",
+   "pr6lz2hb"
+  ],
+  "spouse": "",
+  "last": "Опря",
+  "first": "Роман (умер)",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
