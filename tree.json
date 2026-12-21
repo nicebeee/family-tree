@@ -1196,5 +1196,21 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "paf4xaqb": {
+  "id": "paf4xaqb",
+  "parents": [
+   "pdnbd27e",
+   "puwbosf8"
+  ],
+  "spouse": "",
+  "last": "",
+  "first": "дочка",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
