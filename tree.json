@@ -1225,5 +1225,20 @@
   "note": "",
   "sex": "f",
   "photo": ""
+ },
+ "pskq908g": {
+  "id": "pskq908g",
+  "parents": [
+   "p6y2ef1h"
+  ],
+  "spouse": "",
+  "last": "Селенко",
+  "first": "Иван",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "",
+  "photo": ""
  }
 }
