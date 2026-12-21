@@ -1074,5 +1074,21 @@
   "sex": "m",
   "photo": "",
   "sg": "gcl9fth"
+ },
+ "p97rmfpi": {
+  "id": "p97rmfpi",
+  "parents": [
+   "pa5mh78l",
+   "pk2k4vw4"
+  ],
+  "spouse": "",
+  "last": "Гаврилашенко",
+  "first": "Люба",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
