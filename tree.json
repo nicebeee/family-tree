@@ -1231,7 +1231,7 @@
   "parents": [
    "p6y2ef1h"
   ],
-  "spouse": "",
+  "spouse": "puzxn9sj",
   "last": "Селенко",
   "first": "Иван",
   "middle": "",
@@ -1283,6 +1283,19 @@
   "death": "",
   "note": "",
   "sex": "m",
+  "photo": ""
+ },
+ "puzxn9sj": {
+  "id": "puzxn9sj",
+  "parents": [],
+  "spouse": "pskq908g",
+  "last": "Селенко",
+  "first": "Люда",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
   "photo": ""
  }
 }
