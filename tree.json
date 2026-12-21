@@ -1342,5 +1342,21 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "psn12dpa": {
+  "id": "psn12dpa",
+  "parents": [
+   "p1vp31dq",
+   "pbka9bh6"
+  ],
+  "spouse": "",
+  "last": "Крупко",
+  "first": "Юлия",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
