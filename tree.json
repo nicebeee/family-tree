@@ -423,7 +423,8 @@
  "prmvfwai": {
   "id": "prmvfwai",
   "parents": [
-   "pmq4yrau"
+   "pmq4yrau",
+   "pr6lz2hb"
   ],
   "spouse": "pxxi32q2",
   "last": "Винтилова",
@@ -596,7 +597,8 @@
  "pgw8h905": {
   "id": "pgw8h905",
   "parents": [
-   "pmq4yrau"
+   "pmq4yrau",
+   "pr6lz2hb"
   ],
   "spouse": "",
   "last": "Балан",
@@ -628,7 +630,8 @@
  "pitjnpm4": {
   "id": "pitjnpm4",
   "parents": [
-   "pmq4yrau"
+   "pmq4yrau",
+   "pr6lz2hb"
   ],
   "spouse": "",
   "last": "Малаштян",
@@ -700,7 +703,8 @@
  "p072qrk4": {
   "id": "p072qrk4",
   "parents": [
-   "pmq4yrau"
+   "pmq4yrau",
+   "pr6lz2hb"
   ],
   "spouse": "",
   "last": "Маковей",
@@ -716,7 +720,8 @@
  "pryfe3gd": {
   "id": "pryfe3gd",
   "parents": [
-   "pmq4yrau"
+   "pmq4yrau",
+   "pr6lz2hb"
   ],
   "spouse": "",
   "last": "Маковей",
@@ -732,7 +737,7 @@
  "pmq4yrau": {
   "id": "pmq4yrau",
   "parents": [],
-  "spouse": "",
+  "spouse": "pr6lz2hb",
   "last": "Опря",
   "first": "Ефросинья",
   "middle": "",
@@ -740,6 +745,19 @@
   "death": "",
   "note": "",
   "sex": "f",
+  "photo": ""
+ },
+ "pr6lz2hb": {
+  "id": "pr6lz2hb",
+  "parents": [],
+  "spouse": "pmq4yrau",
+  "last": "Опря",
+  "first": "Иван (близнец)",
+  "middle": "Данилович",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
