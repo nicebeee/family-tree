@@ -1515,7 +1515,7 @@
   "parents": [
    "pcxycibr"
   ],
-  "spouse": "",
+  "spouse": "psa7twtb",
   "last": "Ботнарь",
   "first": "Максим",
   "middle": "",
@@ -1523,6 +1523,19 @@
   "death": "",
   "note": "",
   "sex": "m",
+  "photo": ""
+ },
+ "psa7twtb": {
+  "id": "psa7twtb",
+  "parents": [],
+  "spouse": "pipek2hn",
+  "last": "",
+  "first": "Наталья (Стелла)",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
   "photo": ""
  }
 }
