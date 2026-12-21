@@ -1164,5 +1164,21 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pwwbawof": {
+  "id": "pwwbawof",
+  "parents": [
+   "pdnbd27e",
+   "puwbosf8"
+  ],
+  "spouse": "",
+  "last": "",
+  "first": "Илья",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
