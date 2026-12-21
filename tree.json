@@ -991,5 +991,20 @@
   "note": "",
   "sex": "m",
   "photo": ""
+ },
+ "pmsn39pd": {
+  "id": "pmsn39pd",
+  "parents": [
+   "pp0nk4ds"
+  ],
+  "spouse": "",
+  "last": "Винтилов",
+  "first": "Дорина",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
