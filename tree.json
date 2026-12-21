@@ -422,7 +422,9 @@
  },
  "prmvfwai": {
   "id": "prmvfwai",
-  "parents": [],
+  "parents": [
+   "pmq4yrau"
+  ],
   "spouse": "pxxi32q2",
   "last": "Винтилова",
   "first": "Аксения",
@@ -593,7 +595,9 @@
  },
  "pgw8h905": {
   "id": "pgw8h905",
-  "parents": [],
+  "parents": [
+   "pmq4yrau"
+  ],
   "spouse": "",
   "last": "Балан",
   "first": "Софья",
@@ -623,7 +627,9 @@
  },
  "pitjnpm4": {
   "id": "pitjnpm4",
-  "parents": [],
+  "parents": [
+   "pmq4yrau"
+  ],
   "spouse": "",
   "last": "Малаштян",
   "first": "Валентина",
@@ -693,7 +699,9 @@
  },
  "p072qrk4": {
   "id": "p072qrk4",
-  "parents": [],
+  "parents": [
+   "pmq4yrau"
+  ],
   "spouse": "",
   "last": "Маковей",
   "first": "Матрона",
@@ -707,7 +715,9 @@
  },
  "pryfe3gd": {
   "id": "pryfe3gd",
-  "parents": [],
+  "parents": [
+   "pmq4yrau"
+  ],
   "spouse": "",
   "last": "Маковей",
   "first": "Мария",
@@ -718,5 +728,18 @@
   "sex": "f",
   "photo": "",
   "sg": "goarc7x"
+ },
+ "pmq4yrau": {
+  "id": "pmq4yrau",
+  "parents": [],
+  "spouse": "",
+  "last": "Опря",
+  "first": "Ефросинья",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "f",
+  "photo": ""
  }
 }
