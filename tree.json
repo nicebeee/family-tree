@@ -1349,7 +1349,7 @@
    "p1vp31dq",
    "pbka9bh6"
   ],
-  "spouse": "",
+  "spouse": "pn2jmx49",
   "last": "Крупко",
   "first": "Юлия",
   "middle": "",
@@ -1362,7 +1362,8 @@
  "p3tqqjkm": {
   "id": "p3tqqjkm",
   "parents": [
-   "psn12dpa"
+   "psn12dpa",
+   "pn2jmx49"
   ],
   "spouse": "",
   "last": "Крупко",
@@ -1377,7 +1378,8 @@
  "psx0nx6c": {
   "id": "psx0nx6c",
   "parents": [
-   "psn12dpa"
+   "psn12dpa",
+   "pn2jmx49"
   ],
   "spouse": "",
   "last": "Крупко",
@@ -1387,6 +1389,19 @@
   "death": "",
   "note": "",
   "sex": "",
+  "photo": ""
+ },
+ "pn2jmx49": {
+  "id": "pn2jmx49",
+  "parents": [],
+  "spouse": "psn12dpa",
+  "last": "Иванов",
+  "first": "Виталий",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
