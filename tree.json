@@ -1509,5 +1509,20 @@
   "note": "",
   "sex": "f",
   "photo": ""
+ },
+ "pipek2hn": {
+  "id": "pipek2hn",
+  "parents": [
+   "pcxycibr"
+  ],
+  "spouse": "",
+  "last": "Ботнарь",
+  "first": "Максим",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
