@@ -1644,5 +1644,21 @@
   "note": "",
   "sex": "f",
   "photo": ""
+ },
+ "pad2vmpk": {
+  "id": "pad2vmpk",
+  "parents": [
+   "pe64n1y8",
+   "pn8fb3rs"
+  ],
+  "spouse": "",
+  "last": "Павлов",
+  "first": "Александр",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
