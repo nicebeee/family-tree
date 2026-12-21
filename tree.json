@@ -1590,7 +1590,7 @@
    "pe64n1y8",
    "pn8fb3rs"
   ],
-  "spouse": "",
+  "spouse": "p8plnirm",
   "last": "Павлов",
   "first": "Наталья",
   "middle": "Михайловна",
@@ -1598,6 +1598,19 @@
   "death": "",
   "note": "",
   "sex": "",
+  "photo": ""
+ },
+ "p8plnirm": {
+  "id": "p8plnirm",
+  "parents": [],
+  "spouse": "pjsvlt9n",
+  "last": "",
+  "first": "Александр",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
   "photo": ""
  }
 }
