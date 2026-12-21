@@ -1673,5 +1673,21 @@
   "note": "",
   "sex": "f",
   "photo": ""
+ },
+ "phhe4b7s": {
+  "id": "phhe4b7s",
+  "parents": [
+   "pad2vmpk",
+   "pcc3azfi"
+  ],
+  "spouse": "",
+  "last": "Павлов",
+  "first": "Анатолий",
+  "middle": "",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
