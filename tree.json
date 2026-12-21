@@ -604,5 +604,21 @@
   "sex": "f",
   "photo": "",
   "sg": "goarc7x"
+ },
+ "p2wm7sjx": {
+  "id": "p2wm7sjx",
+  "parents": [
+   "prmvfwai",
+   "pxxi32q2"
+  ],
+  "spouse": "",
+  "last": "Винтилов",
+  "first": "Федор",
+  "middle": "Михайлович",
+  "birth": "",
+  "death": "",
+  "note": "",
+  "sex": "m",
+  "photo": ""
  }
 }
